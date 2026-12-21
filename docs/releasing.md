@@ -11,16 +11,20 @@
 
 ## First public release
 
-Done once, for 2.0.0. The code is under the MIT License; `THIRD_PARTY_NOTICES.md` explains where the rest comes from.
+Done once, for 2.0.0. The code is under the MIT License; `THIRD_PARTY_NOTICES.md` explains where the rest comes from
+and `docs/provenance.md` how the code was checked for remains of Ircama/PT-P300BT.
 
-1. **History.** The earlier history holds code from Ircama/PT-P300BT, which has no license, and a private address.
-   The public repository therefore starts from one new root commit with the tree of `public-prep`, authored with the
-   noreply identity. Before pushing, check that the tree holds no private address or local path.
-2. **Repository.** Create a new public repository `brother-printlabel` (not a fork) and push the root commit as
-   `main`. The private repository `brother-labelprinter-cli` keeps the old history for reference.
-3. **CI.** Wait for the `tests` run.
-   Build the wheel, install it in a new virtual environment, and print one label from the CLI and one from the GUI.
-4. **Release.** Follow steps 5 and 6 of *Every release* above with `v2.0.0`. For step 6, first add a pending trusted
-   publisher on pypi.org (project `brother-printlabel`, this repository, workflow `publish.yml`, environment
-   `pypi`) and create the `pypi` environment in the repository settings.
-5. **Thank upstream.** Tell Ircama about the new project on Ircama/PT-P300BT#17.
+1. **History** (done 2026-12-21). The earlier history holds code from Ircama/PT-P300BT, which has no license, and a
+   private address. The public repository starts from one new root commit with the tree of `public-prep`, authored
+   with the noreply identity. Before every push, check that the tree holds no private address or local path, and
+   never push `main`, `public-prep` or tags to it.
+2. **Repository** (done 2026-12-21). `brother-printlabel` (not a fork) holds that root commit as `main`. The private
+   repository `brother-labelprinter-cli` keeps the old history for reference.
+3. **Checks** (done 2026-12-21). The `tests` run passed; the wheel was built and installed in a new virtual
+   environment; labels were printed from the CLI and the GUI.
+4. **License clearance** (open). The rewrite was not clean-room. Ircama was asked on 2026-12-21 for a license or an OK
+   on [Ircama/PT-P300BT#17](https://github.com/Ircama/PT-P300BT/issues/17), and a legal review was requested. The
+   repository stays private until one of them clears it.
+5. **Publish.** Make the repository public. Then follow steps 5 and 6 of *Every release* above with `v2.0.0`. For
+   step 6, first add a pending trusted publisher on pypi.org (project `brother-printlabel`, this repository, workflow
+   `publish.yml`, environment `pypi`) and create the `pypi` environment in the repository settings.
