@@ -103,7 +103,7 @@ def build_parser():
              "the job",
     )
 
-    # -- config file -------------------------------------------------------
+    # Settings that come from the config file
     cfg = p.add_argument_group("configuration")
     cfg.add_argument(
         "--font", dest="fontname", metavar="FONT",

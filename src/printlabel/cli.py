@@ -28,7 +28,7 @@ from .printer.profiles import (
 )
 from .printer.protocol import ptstatus
 from .printer.protocol.encode import read_png
-from .render import rasterize_label, render_text_label
+from .render import head_raster, render_text_label
 
 
 def ensure_printer_target(args):
@@ -284,10 +284,10 @@ def label_raster(p, args, geometry):
 
         # Reachable: rendering nothing at all (e.g. bare --preview) yields a
         # zero-width image, which every later step would fail on obscurely.
-        if not image.tobytes():
+        if image.width == 0 or image.height == 0:
             p.error("Nothing to print: the label is empty.")
 
-        padded = rasterize_label(image, geometry, args.threshold)
+        padded = head_raster(image, geometry, args.threshold)
         print_tape_usage(padded, geometry)
         save_or_show(p, args, image, padded)
         return padded.tobytes()

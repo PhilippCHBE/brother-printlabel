@@ -32,17 +32,31 @@ option by option, and the bytes sent to the printer are pinned by `tests/test_go
 
 ## After the rewrite
 
-Of 4,557 non-trivial lines, 88 % match no source and 8 % match the public-domain and CC0 gists. Of the 189 lines that
-match Ircama's project:
+Of 4,557 non-trivial lines, 88 % match no source and 8 % match the public-domain and CC0 gists. 185 lines match
+Ircama's project. Each of them was traced:
 
-- 88 were in this project's code before the upstream commit that contains them, so they were written independently.
-- 101 are short lines that any implementation of the same behaviour contains:
-  - Python idioms: `except Exception as e:`, `if __name__ == "__main__":`, `def write(self, data):`, `for line in lines:`;
-  - calls the libraries dictate: `ImageDraw.Draw(image)`, `Image.Transform.AFFINE`, `ptcbp.serialize_control('reset')`;
-  - tests of the option names, which are the program's interface: `if args.lines:`, `if args.no_print:`;
-  - GitHub Actions and PyInstaller syntax: `runs-on: ubuntu-latest`, `uses: softprops/action-gh-release@v2`;
-  - lines that came from the dogtopus gist by way of that project, such as the `read_png` signature;
-  - the progress line `Font size determined: N`, which the GUI reads.
+- **88** were in this project's code before the upstream commit that contains them, so they were written
+  independently (checked with `git log -S` against the author dates of this project's history).
+- **60** also occur word for word in independent third-party code: the Python standard library, the installed
+  packages (Pillow, pip, setuptools and others), GitHub's `actions/starter-workflows`, `github/codeql-action`,
+  `softprops/action-gh-release` and PyInstaller. Examples: `except Exception as e:`, `if __name__ == "__main__":`,
+  `def write(self, data):`, `runs-on: ubuntu-latest`, `python -m pip install --upgrade pip`.
+- **37** are fixed by names that this code has to use:
+  - 13 call or define the protocol code from the dogtopus gist (public domain) with that gist's names, e.g.
+    `ptcbp.serialize_control('reset')`, `ptcbp.PrintParameterField.quality`, the status header `b'\x80\x20B0'` and
+    the `labelmaker` help texts for `--no-feed` and `--auto-cut`;
+  - 14 read an option by its name, which is the program's interface for commands, config files and history:
+    `if args.lines:`, `if args.no_print:`, `text = " ".join(args.text_to_print)`;
+  - 5 name third-party GitHub Actions or the branch: `uses: softprops/action-gh-release@v2`,
+    `uses: github/codeql-action/init@v4`, `branches: [main]`;
+  - 2 name Pillow API: `image = Image.new(`, `Image.Transform.AFFINE,`;
+  - the executable's name `name='printlabel',`, the progress line `Font size determined: N` that the GUI reads, and
+    the keyword arguments of this project's own `draw_mixed_text`.
 
-No longer passage, no comment and no message text from that project remains. Ideas that go back to it and its
-contributors are credited in `THIRD_PARTY_NOTICES.md`.
+Names were checked as well: of the identifiers this code shares only with that project (not with Python, the installed
+packages or the gists), all but three were used here first; those three (`rasterize_label`, `target_height`,
+`emoji_path`) were renamed. What remains in common are `labelmaker` (the module name from the dogtopus gist), `raster`
+and the option name `text_to_print`.
+
+No passage, comment or message text from that project remains. Ideas that go back to it and its contributors are
+credited in `THIRD_PARTY_NOTICES.md`.

@@ -19,7 +19,7 @@ from .richtext import (
 )
 
 
-def generate_qr_image(data, target_height):
+def generate_qr_image(data, band_height):
     """Render data as a square QR code image sized to the printable height."""
     try:
         import qrcode
@@ -32,7 +32,7 @@ def generate_qr_image(data, target_height):
     qr.add_data(data)
     qr.make(fit=True)
     img = qr.make_image(fill_color="black", back_color="white").convert("L")
-    return img.resize((target_height, target_height), Image.Resampling.NEAREST)
+    return img.resize((band_height, band_height), Image.Resampling.NEAREST)
 
 
 # Target width of one barcode module (the narrowest bar). Handheld scanners
@@ -82,12 +82,12 @@ def resolve_label_fonts(p, args):
     return resolved_fontname, resolved_bold_fontname, resolved_emoji_font
 
 
-def tile_repeats(image, repeat, height_of_the_image):
+def tile_repeats(image, repeat, strip_height):
     """--repeat: place several copies of the label side by side."""
     gap = 8
     single_w = image.width
     total_w = single_w * repeat + gap * (repeat - 1)
-    tiled = Image.new("RGB", (total_w, height_of_the_image), "white")
+    tiled = Image.new("RGB", (total_w, strip_height), "white")
     for i in range(repeat):
         tiled.paste(image, (i * (single_w + gap), 0))
     return tiled
@@ -95,11 +95,11 @@ def tile_repeats(image, repeat, height_of_the_image):
 
 def collect_merge_sources(p, args, geometry):
     """The QR code, barcode and images that go in front of the text, in order."""
-    height_of_the_printable_area = geometry.printable_height
+    band_height = geometry.printable_height
     merge_sources = []
     if args.qr:
         try:
-            merge_sources.append(generate_qr_image(args.qr, height_of_the_printable_area))
+            merge_sources.append(generate_qr_image(args.qr, band_height))
         except Exception as e:
             p.error(e)
     if args.barcode:
@@ -109,25 +109,25 @@ def collect_merge_sources(p, args, geometry):
             p.error(f"--barcode: {e}")
     for image_path in (args.merge or []):
         try:
-            loaded_image = load_merge_image(
+            picture = load_merge_image(
                 image_path,
                 args.resize,
                 white_level=args.white_level,
-                target_height=height_of_the_printable_area,
+                band_height=band_height,
             )
         except Exception as e:
             p.error(f'Cannot read image "{image_path}": {e}')
-        if not loaded_image:
+        if not picture:
             p.error(f'Invalid image "{image_path}"')
-        merge_sources.append(loaded_image)
+        merge_sources.append(picture)
     return merge_sources
 
 
-def load_merge_image(path, resize, white_level=240, target_height=64):
+def load_merge_image(path, resize, white_level=240, band_height=64):
     """Load an image (or page 1 of a PDF) for -M, cropped to its content.
 
     Transparent areas count as white. The crop keeps the pixels darker than
-    white_level and is scaled to target_height, then by resize. Returns None
+    white_level and is scaled to band_height, then by resize. Returns None
     if there is nothing to crop to.
     """
     if Path(path).suffix.lower() == ".pdf":
@@ -146,9 +146,9 @@ def load_merge_image(path, resize, white_level=240, target_height=64):
         return None
 
     cropped = grey.crop(box)
-    width = int(target_height * (cropped.width / cropped.height))
+    width = int(band_height * (cropped.width / cropped.height))
     return cropped.resize(
-        (max(1, int(width * resize)), max(1, int(target_height * resize))),
+        (max(1, int(width * resize)), max(1, int(band_height * resize))),
         Image.Resampling.LANCZOS,
     )
 
@@ -265,7 +265,7 @@ def fit_font_size(p, args, regular_path, bold_path, measure, target, shrink_spac
 
 def render_text(p, args, geometry, text, font_paths):
     """Draw the label text on a canvas as high as the label. Returns (image, font size)."""
-    regular_path, bold_path, emoji_path = font_paths
+    regular_path, bold_path, emoji_file = font_paths
     if args.unicode:
         try:
             text = decode_escapes(text)
@@ -296,7 +296,7 @@ def render_text(p, args, geometry, text, font_paths):
         y = border + (target - height) // 2
     else:
         bold_font = load_optional_font(bold_path, size)
-    emoji_font = load_optional_font(emoji_path, draw_size) if args.emoji_font else None
+    emoji_font = load_optional_font(emoji_file, draw_size) if args.emoji_font else None
 
     if lines is not None:
         text_width, _ = measure_lines(lines, font, bold_font, emoji_font, args.line_spacing)
@@ -435,7 +435,7 @@ def render_text_label(p, args, geometry):
     return image
 
 
-def rasterize_label(image, geometry, threshold):
+def head_raster(image, geometry, threshold):
     """The label as print-head rows: one row per dot along the tape, ink as 1,
     centred across the head's total_pins columns."""
     rows = ImageOps.invert(image.convert("L").transpose(Image.Transpose.TRANSPOSE))
