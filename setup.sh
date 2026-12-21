@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Installer for the PT-P300BT label printer tools (Linux, WSL, macOS).
+# No root required:
+#   - creates a private virtualenv in  ~/.local/share/pt-p300bt
+#   - installs the program into it and copies the wrapper scripts there
+#   - puts "print-label" and "print-label-gui" commands into ~/.local/bin
+#
+# Usage:
+#   ./setup.sh                     # install to the default locations
+#   ./setup.sh /opt/pt-p300bt      # custom install directory
+#   PT_BIN_DIR=~/bin ./setup.sh    # custom launcher directory
+
+set -euo pipefail
+
+src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+install_dir=${1:-"$HOME/.local/share/pt-p300bt"}
+bin_dir=${PT_BIN_DIR:-"$HOME/.local/bin"}
+
+if command -v python3 >/dev/null 2>&1; then
+    python=python3
+elif command -v python >/dev/null 2>&1; then
+    python=python
+else
+    echo "ERROR: Python not found. Install Python 3 first." >&2
+    exit 1
+fi
+
+echo "=> Installing to $install_dir"
+mkdir -p "$install_dir" "$bin_dir"
+# Modules of older versions would shadow the installed package: "python -m"
+# looks in the working folder first.
+for old in printlabel.py printlabel_gui.py labelmaker.py labelmaker_encode.py ptcbp.py \
+           ptstatus.py printer_connection.py printer_profiles.py code128.py \
+           requirements.txt NotoEmoji-Regular.ttf; do
+    rm -f "$install_dir/$old"
+done
+cp "$src"/print-label.sh "$src"/print-label-gui.sh "$install_dir/"
+cp "$src"/README.md "$src"/CHANGELOG.md "$install_dir/" 2>/dev/null || true
+chmod +x "$install_dir"/print-label.sh "$install_dir"/print-label-gui.sh
+
+venv="$install_dir/venv"
+if [ ! -d "$venv" ]; then
+    echo "=> Creating virtualenv..."
+    "$python" -m venv "$venv"
+fi
+if [ -x "$venv/bin/python" ]; then
+    venv_py="$venv/bin/python"
+else
+    venv_py="$venv/Scripts/python.exe"   # Git Bash on Windows
+fi
+
+echo "=> Installing the program..."
+"$venv_py" -m pip install --quiet --upgrade pip
+# Versions before 2.0.0 were installed under the name brother-labelprinter-cli.
+"$venv_py" -m pip uninstall --quiet --yes brother-labelprinter-cli >/dev/null 2>&1 || true
+"$venv_py" -m pip install --quiet "$src[all]"
+
+echo "=> Creating launchers in $bin_dir"
+for name in print-label print-label-gui; do
+    cat > "$bin_dir/$name" <<EOF
+#!/usr/bin/env bash
+PRINTLABEL_PYTHON="$venv_py" exec "$install_dir/$name.sh" "\$@"
+EOF
+    chmod +x "$bin_dir/$name"
+done
+
+if ! "$venv_py" -c "import tkinter" >/dev/null 2>&1; then
+    echo "NOTE: Tkinter is missing, the GUI will not start."
+    echo "      On Debian/Ubuntu: sudo apt install python3-tk  (then rerun setup.sh)"
+fi
+
+case ":$PATH:" in
+    *":$bin_dir:"*) ;;
+    *) echo "NOTE: $bin_dir is not on your PATH. Add it, e.g.:"
+       echo '      echo '\''export PATH="$HOME/.local/bin:$PATH"'\'' >> ~/.bashrc' ;;
+esac
+
+echo
+echo "Done. Try:  print-label --version   |   print-label \"Hello\" --preview   |   print-label-gui"

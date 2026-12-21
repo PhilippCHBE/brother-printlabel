@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brother-printlabel"
+description = "Print labels on Brother P-touch printers from the command line or a small GUI"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/printlabel/data/OFL.txt"]
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = ["pyserial", "pillow", "packbits"]
+keywords = ["brother", "p-touch", "label", "printer", "pt-p300bt", "pt-p950nw"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Printing",
+]
+
+[project.optional-dependencies]
+pdf = ["pdf2image"]
+qr = ["qrcode"]
+all = ["pdf2image", "qrcode"]
+dev = ["pytest", "pdf2image", "qrcode"]
+
+[project.urls]
+Homepage = "https://github.com/PhilippCHBE/brother-printlabel"
+
+[project.scripts]
+printlabel = "printlabel.cli:main"
+labelmaker = "printlabel.printer.job:main"
+ptstatus = "printlabel.printer.protocol.ptstatus:main"
+
+[project.gui-scripts]
+printlabel-gui = "printlabel.gui.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "printlabel.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"printlabel.data" = ["*.ttf", "*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

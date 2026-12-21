@@ -1,0 +1,214 @@
+{
+  "_documentation": {
+    "purpose": "Fully documented example for printlabel.py and printlabel_gui.py. Copy it to printlabel.config.json, then remove every setting you do not want to override.",
+    "format": "This is strict JSON: comments and trailing commas are not allowed. Documentation is stored in underscore-prefixed keys. Underscore-prefixed entries inside printers are ignored.",
+    "config_search_order": [
+      "The file passed with --config FILE",
+      "The file named by the PRINTLABEL_CONFIG environment variable, which replaces the two searched paths below; pointing it at a path that does not exist disables config loading entirely",
+      "./printlabel.config.json in the current working directory",
+      "~/.printlabel.json in the user's home directory"
+    ],
+    "precedence": "Explicit command-line options take precedence over this file. Usable model and tape information reported by a connected printer takes precedence over offline assumptions.",
+    "default_definition": "default_in_example is the value written by --write-config and normally used by the GUI. without_config is the CLI behaviour when no config file exists.",
+    "settings": {
+      "font": {
+        "type": "friendly font name or .ttf/.otf/.ttc path",
+        "default_in_example": "calibri.ttf",
+        "without_config": "arial.ttf",
+        "description": "Used when --font is absent. Font fallback depends on fonts installed on the operating system."
+      },
+      "font_scale": {
+        "type": "number greater than 0, in percent",
+        "default_in_example": 50,
+        "without_config": null,
+        "description": "Scales the automatically fitted font. null means no extra scaling, effectively 100% of the auto-fitted size."
+      },
+      "model": {
+        "type": "auto, a built-in printer key, or a key defined in printers",
+        "default_in_example": "auto",
+        "without_config": "auto",
+        "description": "auto reads the connected printer's status and falls back to PT-P300BT for offline rendering. Select a model explicitly for offline rendering or status-less network printing."
+      },
+      "tape_width": {
+        "type": "positive whole millimetres",
+        "default_in_example": 12,
+        "without_config": 12,
+        "description": "Used for previews, status-less network fallback, and unidentified third-party tapes. It must occur in the selected printer's tape_widths map. A usable width reported by the printer remains authoritative."
+      },
+      "serial_port": {
+        "type": "port name string",
+        "default_in_example": "auto",
+        "without_config": "auto",
+        "description": "Examples: COM7 or /dev/rfcomm0. auto detects a unique printer port."
+      },
+      "host": {
+        "type": "hostname/IP string or null",
+        "default_in_example": null,
+        "without_config": null,
+        "description": "Network printer address, for example 192.168.1.50. null selects serial/Bluetooth unless --host is supplied."
+      },
+      "tcp_port": {
+        "type": "whole number from 1 to 65535",
+        "default_in_example": 9100,
+        "without_config": 9100,
+        "description": "Raw-printing port used with host. Brother network printers normally use 9100."
+      },
+      "no_feed": {
+        "type": "boolean",
+        "default_in_example": true,
+        "without_config": false,
+        "description": "true keeps the tape in the printer for chaining; false feeds/ejects it. --feed explicitly overrides true."
+      },
+      "ignore_media_error": {
+        "type": "boolean",
+        "default_in_example": false,
+        "without_config": false,
+        "description": "For a third-party cassette without a Brother ID resistor. It ignores only cassette-identification errors and requires the real tape_width. Cover, cutter, temperature, power, and communication faults still stop printing."
+      },
+      "emoji_font": {
+        "type": "font name or path",
+        "default_in_example": "NotoEmoji-Regular.ttf",
+        "without_config": "auto-detect NotoEmoji-Regular.ttf beside the program or in the current directory",
+        "description": "Monochrome font used for emoji glyphs. This repository ships the named font."
+      },
+      "center_text": {
+        "type": "boolean",
+        "default_in_example": false,
+        "without_config": false,
+        "description": "Horizontally centres each line in the generated label."
+      },
+      "theme": {
+        "type": "light or dark",
+        "default_in_example": "light",
+        "without_config": "light",
+        "description": "GUI-only colour theme."
+      },
+      "copies": {
+        "type": "whole number at least 1",
+        "default_in_example": 1,
+        "without_config": 1,
+        "description": "GUI-persisted setting. Prints this many separate labels."
+      },
+      "repeat": {
+        "type": "whole number at least 1",
+        "default_in_example": 1,
+        "without_config": 1,
+        "description": "GUI-persisted setting. Tiles content this many times on one label; unlike copies, it remains one physical label."
+      },
+      "fixed_width": {
+        "type": "positive whole millimetres or null",
+        "default_in_example": null,
+        "without_config": null,
+        "description": "GUI-persisted setting. Pads a shorter label to this length; null sizes it to its content."
+      },
+      "device_expanded": {
+        "type": "boolean",
+        "default_in_example": false,
+        "without_config": false,
+        "description": "GUI-only setting remembering whether the Device section is expanded."
+      },
+      "printers": {
+        "type": "object keyed by normalized model name",
+        "default_in_example": "full PT-P300BT and PT-P950NW definitions",
+        "without_config": "the same built-ins loaded from code",
+        "description": "Adds models or partially overrides built-ins. Full definitions pin every measurement; personal configs should include only intentional overrides so future built-in corrections remain effective."
+      }
+    },
+    "printer_fields": {
+      "label": "Unique GUI name. Default for a new model: its entry name as written here, before normalization.",
+      "model_code": "Unique status byte, 0..255. Decimal and hex strings such as 0x72 are accepted. Omit it for an offline-only or second calibrated profile; an internal private code is assigned.",
+      "connection": "GUI's initial connection mode: serial or network. Default: serial.",
+      "total_pins": "Required for a new model. Physical print-head width in dots; must be positive and divisible by 8. Raster bytes per line equal total_pins / 8.",
+      "feed_dot_mm": "Positive millimetres per dot along tape travel. Default: 25.4 / 180 = 0.1411111111111111. Used for fixed lengths and estimates.",
+      "tape_dots_per_mm": "Positive dots per millimetre across the tape. Default: derived from the widest tape's printable dots divided by its width.",
+      "print_speed_mm_per_s": "Positive nominal speed used only for the time estimate. Default: 20.",
+      "tape_widths": "Required non-empty map for a new model: tape width in whole millimetres to printable height in whole dots. Values must be positive and no larger than total_pins."
+    },
+    "examples": {
+      "minimal_config": {},
+      "partial_builtin_override": {
+        "printers": {
+          "pt-p300bt": {
+            "feed_dot_mm": 0.1411
+          }
+        }
+      },
+      "network_printer": {
+        "model": "pt-p950nw",
+        "host": "192.168.1.50",
+        "tcp_port": 9100,
+        "tape_width": 24
+      },
+      "third_party_tape": {
+        "tape_width": 12,
+        "ignore_media_error": true
+      }
+    }
+  },
+  "font": "calibri.ttf",
+  "font_scale": 50,
+  "no_feed": true,
+  "model": "auto",
+  "tape_width": 12,
+  "serial_port": "auto",
+  "host": null,
+  "tcp_port": 9100,
+  "ignore_media_error": false,
+  "emoji_font": "NotoEmoji-Regular.ttf",
+  "center_text": false,
+  "theme": "light",
+  "copies": 1,
+  "repeat": 1,
+  "fixed_width": null,
+  "device_expanded": false,
+  "printers": {
+    "_note": "Add printers here. tape_widths maps tape width in mm to the printable height in dots. Redefining a built-in name (e.g. pt-p300bt) overrides only the fields you list \u2014 handy for calibrating feed_dot_mm against your own unit. Each model_code and label must be unique; omit model_code for a second profile of the same printer.",
+    "_pinning": "The built-ins below are written out in full so they double as the schema. Every field listed here overrides the value in the code, so delete the ones you are not changing if you want later versions of printlabel to correct them.",
+    "pt-p300bt": {
+      "label": "PT-P300BT",
+      "model_code": 114,
+      "connection": "serial",
+      "total_pins": 128,
+      "feed_dot_mm": 0.149,
+      "tape_dots_per_mm": 7.166666666666667,
+      "print_speed_mm_per_s": 20.0,
+      "tape_widths": {
+        "4": 21,
+        "6": 32,
+        "9": 48,
+        "12": 64
+      }
+    },
+    "pt-p950nw": {
+      "label": "PT-P950NW",
+      "model_code": 112,
+      "connection": "network",
+      "total_pins": 560,
+      "feed_dot_mm": 0.07055555555555555,
+      "tape_dots_per_mm": 14.173228346456694,
+      "print_speed_mm_per_s": 20.0,
+      "tape_widths": {
+        "4": 48,
+        "6": 64,
+        "9": 106,
+        "12": 150,
+        "18": 234,
+        "24": 320,
+        "36": 454
+      }
+    },
+    "_custom_printer_template": {
+      "label": "My printer",
+      "model_code": "0x67",
+      "connection": "serial",
+      "total_pins": 128,
+      "feed_dot_mm": 0.1411,
+      "print_speed_mm_per_s": 20,
+      "tape_widths": {
+        "6": 32,
+        "12": 76,
+        "24": 128
+      }
+    }
+  }
+}

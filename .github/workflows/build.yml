@@ -1,0 +1,46 @@
+name: Release executable
+
+# A pushed version tag builds printlabel.exe with PyInstaller and publishes it,
+# alone and zipped, as a GitHub release named after the tag.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write  # creating the release and uploading its assets
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install the package and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller ".[all]"
+
+      # printlabel.spec stops the build if the tag and the package version differ.
+      - name: Build printlabel.exe
+        run: python -m PyInstaller --noconfirm printlabel.spec -- --release-tag "${{ github.ref_name }}"
+
+      - name: Smoke test
+        run: dist\printlabel.exe --version
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/printlabel.exe -DestinationPath dist/printlabel.zip
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/printlabel.zip
+            dist/printlabel.exe
