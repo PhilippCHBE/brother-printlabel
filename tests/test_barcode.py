@@ -139,7 +139,7 @@ def test_feed_does_not_inject_a_dummy_label_over_a_barcode():
 
 def test_history_keeps_the_barcode(tmp_path, monkeypatch):
     monkeypatch.setenv("PRINTLABEL_HISTORY", str(tmp_path / "history.jsonl"))
-    parser = options.set_args()
+    parser = options.build_parser()
     args = parser.parse_args(["--barcode", MAC, "sw1"])
     args.fontname = "arial.ttf"
     label_history.append_history(args)

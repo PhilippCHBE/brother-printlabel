@@ -48,7 +48,7 @@ class _HelpFormatter(argparse.RawDescriptionHelpFormatter):
         return textwrap.wrap(text, width, break_on_hyphens=False)
 
 
-def set_args():
+def build_parser():
     """Build the argparse parser for the printlabel command line."""
     p = argparse.ArgumentParser(
         prog="printlabel",
@@ -342,7 +342,7 @@ def parse_args(argv=None):
     parse without swapping sys.argv, which is a process-wide global and so
     cannot be done safely from a worker thread.
     """
-    p = set_args()
+    p = build_parser()
     args = p.parse_args(argv)
     if args.write_config:
         target = write_default_config(args.write_config)

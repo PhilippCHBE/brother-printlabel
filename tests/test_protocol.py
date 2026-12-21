@@ -422,7 +422,7 @@ PHASE_CHANGE, COMPLETED, ERROR, POWER_OFF = 0x06, 0x01, 0x02, 0x04
 def test_waits_past_the_phase_change_until_completion():
     conn = ScriptedConnection(notification(PHASE_CHANGE), TimeoutError("quiet"),
                               notification(PHASE_CHANGE), notification(COMPLETED))
-    assert labelmaker.wait_for_print_completion(conn, PrintArgs()) is True
+    assert labelmaker.wait_until_printed(conn, PrintArgs()) is True
     assert conn.reads == 4
 
 
@@ -434,21 +434,21 @@ def test_waits_past_the_phase_change_until_completion():
 ])
 def test_faults_during_the_job_are_reported(frame):
     with pytest.raises(labelmaker.PrintFailed):
-        labelmaker.wait_for_print_completion(ScriptedConnection(frame), PrintArgs())
+        labelmaker.wait_until_printed(ScriptedConnection(frame), PrintArgs())
 
 
 def test_third_party_cassette_is_not_a_fault_with_the_override():
     conn = ScriptedConnection(notification(PHASE_CHANGE, err=MEDIA_NOT_LOADED),
                               notification(COMPLETED, err=MEDIA_NOT_LOADED))
     args = PrintArgs(ignore_media_error=True)
-    assert labelmaker.wait_for_print_completion(conn, args) is True
+    assert labelmaker.wait_until_printed(conn, args) is True
 
 
 def test_override_does_not_excuse_other_faults():
     conn = ScriptedConnection(
         notification(ERROR, err=MEDIA_NOT_LOADED | COVER_OPENED))
     with pytest.raises(labelmaker.PrintFailed):
-        labelmaker.wait_for_print_completion(
+        labelmaker.wait_until_printed(
             conn, PrintArgs(ignore_media_error=True))
 
 
@@ -459,7 +459,7 @@ def test_override_does_not_excuse_other_faults():
 ])
 def test_missing_confirmation_is_not_a_failure(replies, timeout, capsys):
     conn = ScriptedConnection(*replies)
-    assert labelmaker.wait_for_print_completion(
+    assert labelmaker.wait_until_printed(
         conn, PrintArgs(), timeout=timeout) is False
     assert "may still be coming out" in capsys.readouterr().out
 

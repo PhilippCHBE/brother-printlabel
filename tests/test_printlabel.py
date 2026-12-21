@@ -127,7 +127,7 @@ def test_missing_text_is_rejected():
 def test_empty_preview_is_rejected():
     result = run_printlabel(["--preview"])
     assert result.returncode != 0
-    assert "Null image generated" in result.stderr
+    assert "the label is empty" in result.stderr
 
 
 def test_split_text_emoji_plain_text():
@@ -194,7 +194,7 @@ def test_windows_bluetooth_mac_lookup_returns_clean_list():
 
 def test_history_append_and_load(tmp_path, monkeypatch):
     monkeypatch.setenv("PRINTLABEL_HISTORY", str(tmp_path / "history.jsonl"))
-    parser = options.set_args()
+    parser = options.build_parser()
     args = parser.parse_args(["--font-scale", "50", "--tape-width", "12", "Label A"])
     args.text_to_print = ["Label A"]
     args.fontname = "arial.ttf"
@@ -214,7 +214,7 @@ def test_history_append_and_load(tmp_path, monkeypatch):
 
 def test_history_is_capped(tmp_path, monkeypatch):
     monkeypatch.setenv("PRINTLABEL_HISTORY", str(tmp_path / "history.jsonl"))
-    parser = options.set_args()
+    parser = options.build_parser()
     args = parser.parse_args(["x"])
     args.text_to_print = ["x"]
     args.fontname = "arial.ttf"

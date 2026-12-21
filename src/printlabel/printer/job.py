@@ -172,7 +172,7 @@ def resolve_printer_context(ser, args):
         )
         return None, geometry, tape_dim, False
 
-def wait_for_print_completion(ser, args, timeout=60):
+def wait_until_printed(ser, args, timeout=60):
     """Follow the status frames of a running job until the printer is done.
 
     The answer to the print command only says that printing has begun. True
@@ -239,7 +239,7 @@ def send_raster_lines(ser, data, nocomp, line_bytes, total_lines):
 
 def do_print_job(ser, args, data, status=None, geometry=None, tape_dim=None, readback=True):
     if status is None and (geometry is None or tape_dim is None):
-        print('=> Querying printer status...')
+        print("=> Reading the printer's status...")
         status, geometry, tape_dim, readback = resolve_printer_context(ser, args)
     elif status is not None and (geometry is None or tape_dim is None):
         geometry, tape_dim, _overridden = geometry_from_status_or_override(status, args)
@@ -290,7 +290,7 @@ def do_print_job(ser, args, data, status=None, geometry=None, tape_dim=None, rea
 
         if readback and not getattr(args, 'host', None):
             print('=> Waiting for the printer to finish...')
-            wait_for_print_completion(ser, args)
+            wait_until_printed(ser, args)
         elif readback:
             # Network printers keep the single read: their completion
             # notifications have not been verified on hardware.
@@ -318,7 +318,7 @@ def main():
         if args.image is None:
             p.error('An image must be specified for printing job.')
 
-        print('=> Querying printer status...')
+        print("=> Reading the printer's status...")
         status, geometry, tape_dim, readback = resolve_printer_context(ser, args)
 
         if args.raw:

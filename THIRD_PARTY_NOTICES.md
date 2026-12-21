@@ -22,6 +22,7 @@ The parts that had come from that project (the command-line options, the text an
 steps and the build files) were rewritten for version 2.0.0 from written specifications of their behaviour. What
 remains in common are short, generic statements that any implementation of the same behaviour would contain. The
 rewrite was done by people who had seen the earlier code, so it is not a clean-room implementation.
+`docs/provenance.md` describes how the code was checked for remains of that project and what was found.
 
 Some features go back to ideas from that project and its contributors, credited here without any of their code:
 the original `printlabel` program and most of its options (Ircama), `--fixed-width` and `--fixed-font-size`

@@ -320,7 +320,7 @@ def render_text(p, args, geometry, text, font_paths):
                             anchor="lt", stroke_width=args.stroke_width,
                             stroke_fill=args.stroke_fill)
     except Exception as e:
-        p.error(f"Invalid parameter: {e}")
+        p.error(f"Cannot draw the text with these settings: {e}")
 
     if args.text_size:
         image = stretch_text(p, args, geometry, image, text_width)

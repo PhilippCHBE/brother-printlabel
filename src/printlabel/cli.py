@@ -51,7 +51,7 @@ def run_status(p, args):
             try:
                 ensure_printer_target(args)
                 ser = open_printer_connection(args)
-                print("=> Querying printer status...")
+                print("=> Reading the printer's status...")
                 status = query_printer_status(ser)
                 if args.json:
                     payload = dict(ptstatus.status_to_dict(status), online=True)
@@ -212,7 +212,7 @@ def connect_to_printer(p, args):
 def printer_context(p, args, ser):
     """Status, geometry, tape and whether the link answers, online or offline."""
     if ser is not None:
-        print('=> Querying printer status...')
+        print("=> Reading the printer's status...")
         try:
             status, geometry, tape_dim, readback = resolve_printer_context(ser, args)
         except (RuntimeError, ValueError, TimeoutError, OSError) as e:
@@ -285,7 +285,7 @@ def label_raster(p, args, geometry):
         # Reachable: rendering nothing at all (e.g. bare --preview) yields a
         # zero-width image, which every later step would fail on obscurely.
         if not image.tobytes():
-            p.error("Null image generated.")
+            p.error("Nothing to print: the label is empty.")
 
         padded = rasterize_label(image, geometry, args.threshold)
         print_tape_usage(padded, geometry)
