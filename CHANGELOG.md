@@ -7,7 +7,7 @@ The program is now an installable Python package. Options and config files don't
 The project is published under the MIT License. The code that had come from the earlier project Ircama/PT-P300BT,
 which has no license, was rewritten from specifications of its behaviour; see `THIRD_PARTY_NOTICES.md`.
 
-Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI. The PT-P950NW was not available: its network path is unchanged and checked against a simulated printer.
+Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI, also after the rewrite (2026-12-21, 6 mm tape: multi-line text, bold markup, waiting for the label to finish). The PT-P950NW was not available: its network path is unchanged and checked against a simulated printer.
 
 ### License
 - **MIT License** (`LICENSE`). `THIRD_PARTY_NOTICES.md` records the origin and terms of the protocol code (CC0 and
