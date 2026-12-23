@@ -43,6 +43,7 @@ Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI,
 ### Fixed
 - **Bluetooth printing waits for the printer to finish** (up to 60 s) before it resets the printer and closes the port; the reply to the print command only meant that printing had started. A fault during the job now ends with an error message and exit code 1, and a failed label is not added to the history. If the printer stays silent, a notice says the label may still be coming out. `--ignore-media-error` also covers the media error a third-party cassette keeps reporting during the job. Network printing is unchanged. The idea comes from a change by Bartosz Fenski to the earlier project.
 - **`--center-text` now works with `--fixed-width`**: the text stays centred when the label is padded to the fixed width. The idea comes from a change by Ircama to the earlier project.
+- **Linux without a Bluetooth printer set up:** when there is no `/dev/rfcomm` device, the GUI says so at startup and `printlabel` says so when it looks for the port, both with the steps to take: install the `rfcomm` tool if it is missing, pair the printer, bind the device, join the group that owns serial devices, check with `--status`. Before, the error listed `/dev/ttyS0` to `ttyS31`. `--pair` names `printlabel --list-printers` instead of `python printlabel.py`.
 
 ## [1.8.0] - 2026-10-15
 

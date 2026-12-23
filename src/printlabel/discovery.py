@@ -1,6 +1,9 @@
 """Finding a printer on serial and Bluetooth ports."""
+import glob
+import os
 import platform
 import re
+import shutil
 
 
 def looks_like_serial_port(value):
@@ -83,6 +86,56 @@ def windows_bluetooth_printer_macs(device_name="PT-P300BT"):
     return macs
 
 
+def bluetooth_setup_hint():
+    """On Linux, say what is missing before a Bluetooth printer can be used.
+
+    The printer is reached through a /dev/rfcomm device that the user binds
+    to the paired printer. Returns None when one exists, and on platforms
+    that work differently (Windows, macOS, WSL with its /dev/ttyS ports).
+    """
+    if platform.system().lower() != "linux" or "microsoft" in platform.release().lower():
+        return None
+    if glob.glob("/dev/rfcomm*"):
+        return None
+    steps = []
+    if shutil.which("rfcomm") is None:
+        steps.append(
+            "Install the rfcomm tool, which is missing "
+            "(Debian/Ubuntu: sudo apt install bluez; Arch: sudo pacman -S bluez-deprecated-tools)."
+        )
+    steps += [
+        "Switch the printer on and hold its Bluetooth button until the LED blinks.",
+        "Pair it in the desktop's Bluetooth settings, or run bluetoothctl "
+        "(scan on, pair <MAC>, trust <MAC>). The printer is listed as PT-P300BT with digits.",
+        "Create the serial device: sudo rfcomm bind 0 <MAC>",
+    ]
+    group = _serial_group_to_join()
+    if group:
+        steps.append(
+            f'Allow yourself to use it: sudo usermod -aG {group} "$USER", then log in again.'
+        )
+    steps.append("Check with: printlabel --status")
+    lines = ["No Bluetooth printer is set up (there is no /dev/rfcomm device). To set one up:"]
+    lines += [f"  {number}. {step}" for number, step in enumerate(steps, 1)]
+    return "\n".join(lines)
+
+
+def _serial_group_to_join():
+    """Name the group that owns serial devices if the user is not in it.
+
+    The /dev/rfcomm device does not exist yet, so /dev/ttyS0 stands in for it:
+    udev gives both the same group (dialout on Debian, uucp on Arch).
+    """
+    try:
+        import grp
+        gid = os.stat("/dev/ttyS0").st_gid
+        if gid == 0 or os.geteuid() == 0 or gid in os.getgroups():
+            return None
+        return grp.getgrgid(gid).gr_name
+    except (ImportError, OSError, KeyError, AttributeError):
+        return None
+
+
 def auto_detect_comport():
     candidates = list_serial_printers()
     strong = [port for port in candidates if port["matched"]]
@@ -112,6 +165,13 @@ def auto_detect_comport():
         return weak[0]["device"]
     if len(candidates) == 1:
         return candidates[0]["device"]
+    hint = bluetooth_setup_hint()
+    if hint:
+        # Linux lists /dev/ttyS0-31 whether or not anything is attached, so
+        # naming the ports would bury the actual cause.
+        raise RuntimeError(
+            f"{hint}\nFor another serial port use --comport, for a network printer --host."
+        )
     if candidates:
         devices = ", ".join(port["device"] for port in candidates)
         raise RuntimeError(
@@ -149,7 +209,10 @@ def print_pairing_help():
     elif system == "linux":
         print("3. Pair with your desktop Bluetooth settings or bluetoothctl.")
         print("4. Bind an RFCOMM device, for example: sudo rfcomm bind 0 <MAC>")
-        print("5. Run: python printlabel.py --list-printers")
+        if shutil.which("rfcomm") is None:
+            print("   The rfcomm tool is not installed (Debian/Ubuntu: sudo apt install bluez;")
+            print("   Arch: sudo pacman -S bluez-deprecated-tools).")
+        print("5. Run: printlabel --list-printers")
     else:
         print("3. Pair using your operating system Bluetooth settings.")
         print("4. Run: python printlabel.py --list-printers")

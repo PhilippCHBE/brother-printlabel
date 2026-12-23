@@ -133,6 +133,10 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         self.model_var.trace_add("write", lambda *_: self.on_model_change())
         if self._config_error:
             self.log(f"Config problem — using defaults: {self._config_error}")
+        if self.link_var.get() != "network":
+            hint = discovery.bluetooth_setup_hint()
+            if hint:
+                self.log(f"Warning: {hint}")
         self.schedule_preview()
         self._poll_results()
 
