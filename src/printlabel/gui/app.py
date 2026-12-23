@@ -133,10 +133,14 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         self.model_var.trace_add("write", lambda *_: self.on_model_change())
         if self._config_error:
             self.log(f"Config problem — using defaults: {self._config_error}")
-        if self.link_var.get() != "network":
+        port = self.port_var.get().strip().lower()
+        if self.link_var.get() != "network" and (
+                port in ("", "auto") or port.startswith("/dev/rfcomm")):
             hint = discovery.bluetooth_setup_hint()
             if hint:
-                self.log(f"Warning: {hint}")
+                self.log(hint, tag="warn")
+                # The steps are longer than the log panel: show their start.
+                self.log_box.yview_moveto(0)
         self.schedule_preview()
         self._poll_results()
 
@@ -162,11 +166,16 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
 
 
     # ── Helpers ───────────────────────────────────────────────────────────
-    def log(self, message):
+    def log(self, message, tag=None):
+        """Append to the log. A tag colours the whole message; without one
+        each line is coloured by what it says."""
+        forced = tag
         self.log_box.configure(state="normal")
         for line in filter_cli_output(message).splitlines() or [""]:
             lower = line.lower()
-            if ("error:" in lower or "traceback" in lower
+            if forced is not None:
+                tag = forced
+            elif ("error:" in lower or "traceback" in lower
                     or "refusing" in lower or "failed" in lower):
                 tag = "error"
             elif (lower.startswith("warning") or lower.startswith("** ")

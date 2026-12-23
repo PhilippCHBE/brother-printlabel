@@ -93,10 +93,38 @@ def bluetooth_setup_hint():
     to the paired printer. Returns None when one exists, and on platforms
     that work differently (Windows, macOS, WSL with its /dev/ttyS ports).
     """
-    if platform.system().lower() != "linux" or "microsoft" in platform.release().lower():
+    if not _is_native_linux() or glob.glob("/dev/rfcomm*"):
         return None
-    if glob.glob("/dev/rfcomm*"):
+    steps, bind_step = linux_setup_steps()
+    lines = ["No Bluetooth printer is connected: there is no /dev/rfcomm device. To set one up:"]
+    lines += [f"  {number}. {step}" for number, step in enumerate(steps, 1)]
+    lines.append(
+        "The device is gone after a restart. For a printer that is already paired, "
+        f"repeat step {bind_step} only."
+    )
+    return "\n".join(lines)
+
+
+def missing_rfcomm_device_hint(port):
+    """Explain a named /dev/rfcomm port that does not exist, or return None."""
+    if not _is_native_linux() or not str(port).startswith("/dev/rfcomm") or os.path.exists(port):
         return None
+    hint = bluetooth_setup_hint()
+    if hint:
+        return f"The serial device {port} does not exist. {hint}"
+    bound = ", ".join(sorted(glob.glob("/dev/rfcomm*")))
+    return f"The serial device {port} does not exist. Bound devices: {bound}."
+
+
+def _is_native_linux():
+    return platform.system().lower() == "linux" and "microsoft" not in platform.release().lower()
+
+
+def linux_setup_steps():
+    """The steps from a new printer to a working /dev/rfcomm device.
+
+    Returns the steps and the number of the one that binds the device.
+    """
     steps = []
     if shutil.which("rfcomm") is None:
         steps.append(
@@ -105,19 +133,22 @@ def bluetooth_setup_hint():
         )
     steps += [
         "Switch the printer on and hold its Bluetooth button until the LED blinks.",
-        "Pair it in the desktop's Bluetooth settings, or run bluetoothctl "
-        "(scan on, pair <MAC>, trust <MAC>). The printer is listed as PT-P300BT with digits.",
+        "Pair it in the desktop's Bluetooth settings, or with bluetoothctl "
+        "(scan on, pair <MAC>, trust <MAC>). The printer is listed as PT-P300BT with digits; "
+        '"bluetoothctl devices" shows its MAC address.',
         "Create the serial device: sudo rfcomm bind 0 <MAC>",
     ]
+    bind_step = len(steps)
     group = _serial_group_to_join()
     if group:
         steps.append(
             f'Allow yourself to use it: sudo usermod -aG {group} "$USER", then log in again.'
         )
-    steps.append("Check with: printlabel --status")
-    lines = ["No Bluetooth printer is set up (there is no /dev/rfcomm device). To set one up:"]
-    lines += [f"  {number}. {step}" for number, step in enumerate(steps, 1)]
-    return "\n".join(lines)
+    steps.append(
+        'Check with: printlabel --status (print-label --status after setup.sh), '
+        'or "Check printer" in the GUI.'
+    )
+    return steps, bind_step
 
 
 def _serial_group_to_join():
@@ -200,19 +231,19 @@ def print_printer_list(config):
 def print_pairing_help():
     system = platform.system().lower()
     print("Pairing help for Brother PT-P300BT")
-    print("1. Turn on the printer.")
-    print("2. Hold the Bluetooth button until the Bluetooth LED blinks.")
+    if system != "linux":
+        print("1. Turn on the printer.")
+        print("2. Hold the Bluetooth button until the Bluetooth LED blinks.")
     if system == "windows":
         print("3. Open Windows Settings > Bluetooth & devices > Add device.")
         print("4. Select the PT-P300BT device and wait until Windows creates a COM port.")
-        print("5. Run: python printlabel.py --list-printers")
-    elif system == "linux":
-        print("3. Pair with your desktop Bluetooth settings or bluetoothctl.")
-        print("4. Bind an RFCOMM device, for example: sudo rfcomm bind 0 <MAC>")
-        if shutil.which("rfcomm") is None:
-            print("   The rfcomm tool is not installed (Debian/Ubuntu: sudo apt install bluez;")
-            print("   Arch: sudo pacman -S bluez-deprecated-tools).")
         print("5. Run: printlabel --list-printers")
+    elif system == "linux":
+        steps, bind_step = linux_setup_steps()
+        for number, step in enumerate(steps, 1):
+            print(f"{number}. {step}")
+        print(f"The serial device is gone after a restart: repeat step {bind_step} then.")
+        return
     else:
         print("3. Pair using your operating system Bluetooth settings.")
-        print("4. Run: python printlabel.py --list-printers")
+        print("4. Run: printlabel --list-printers")

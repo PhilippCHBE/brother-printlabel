@@ -7,7 +7,12 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .discovery import auto_detect_comport, print_pairing_help, print_printer_list
+from .discovery import (
+    auto_detect_comport,
+    missing_rfcomm_device_hint,
+    print_pairing_help,
+    print_printer_list,
+)
 from .fonts import COMMON_PREVIEW_FONTS, resolve_font_path
 from .history import append_history, apply_history_entry, run_history
 from .options import parse_args
@@ -36,6 +41,11 @@ def ensure_printer_target(args):
         return
     if args.comport is None:
         args.comport = auto_detect_comport()
+        return
+    hint = missing_rfcomm_device_hint(args.comport)
+    if hint:
+        # Opening it would only fail three times with "No such file".
+        raise RuntimeError(hint)
 
 
 def run_status(p, args):

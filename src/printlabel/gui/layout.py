@@ -294,7 +294,7 @@ class LayoutMixin:
         self.preview_label.pack(fill="both", expand=True, pady=(6, 2))
         ttk.Label(outer, textvariable=self.info_var).pack(anchor="w")
 
-        self.log_box = scrolledtext.ScrolledText(outer, height=7, state="disabled")
+        self.log_box = scrolledtext.ScrolledText(outer, height=7, state="disabled", wrap="word")
         self.log_box.pack(fill="both", expand=True, pady=(4, 0))
         self.log_box.tag_configure("error", foreground="#c62828")
         self.log_box.tag_configure("warn", foreground="#ef6c00")
