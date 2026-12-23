@@ -32,6 +32,10 @@ fi
 
 echo "=> Installing to $install_dir"
 mkdir -p "$install_dir" "$bin_dir"
+# The launchers and the menu entry are started from other folders, so they
+# need absolute paths even when a relative one was given.
+install_dir=$(cd -- "$install_dir" && pwd)
+bin_dir=$(cd -- "$bin_dir" && pwd)
 # Modules of older versions would shadow the installed package: "python -m"
 # looks in the working folder first.
 for old in printlabel.py printlabel_gui.py labelmaker.py labelmaker_encode.py ptcbp.py \
@@ -89,7 +93,7 @@ Comment[de]=Etiketten auf Brother-P-touch-Druckern drucken
 Exec="$exec_path"
 Icon=printer
 Terminal=false
-Categories=Office;Utility;
+Categories=Office;
 EOF
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database "$apps_dir" >/dev/null 2>&1 || true
