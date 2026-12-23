@@ -4,6 +4,11 @@
 #   - creates a private virtualenv in  ~/.local/share/pt-p300bt
 #   - installs the program into it and copies the wrapper scripts there
 #   - puts "print-label" and "print-label-gui" commands into ~/.local/bin
+#   - on Linux, adds the GUI to the applications menu
+#     (~/.local/share/applications/printlabel.desktop)
+#
+# To uninstall, delete the install directory, the two commands and the
+# menu entry.
 #
 # Usage:
 #   ./setup.sh                     # install to the default locations
@@ -63,6 +68,33 @@ PRINTLABEL_PYTHON="$venv_py" exec "$install_dir/$name.sh" "\$@"
 EOF
     chmod +x "$bin_dir/$name"
 done
+
+# Linux desktops list programs from .desktop files; without one the GUI can
+# only be started from a terminal.
+if [ "$(uname -s)" = "Linux" ]; then
+    apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    echo "=> Creating the menu entry in $apps_dir"
+    mkdir -p "$apps_dir"
+    # Exec is quoted for paths with spaces. Inside the quotes the desktop entry
+    # format wants \ before " ` $ and \, then every \ doubled, and % as %%.
+    exec_path=$(printf '%s' "$bin_dir/print-label-gui" \
+        | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')
+    cat > "$apps_dir/printlabel.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=P-touch Label Printer
+Name[de]=P-touch Etikettendrucker
+Comment=Print labels on Brother P-touch printers
+Comment[de]=Etiketten auf Brother-P-touch-Druckern drucken
+Exec="$exec_path"
+Icon=printer
+Terminal=false
+Categories=Office;Utility;
+EOF
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$apps_dir" >/dev/null 2>&1 || true
+    fi
+fi
 
 if ! "$venv_py" -c "import tkinter" >/dev/null 2>&1; then
     echo "NOTE: Tkinter is missing, the GUI will not start."

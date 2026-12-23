@@ -472,7 +472,9 @@ After downloading (git clone or ZIP), run the installer for your platform:
 for the GUI.
 
 **Linux / WSL**: run `./setup.sh`. It installs to `~/.local/share/pt-p300bt` with a private virtualenv (no root needed) and
-puts `print-label` and `print-label-gui` into `~/.local/bin`:
+puts `print-label` and `print-label-gui` into `~/.local/bin`. On Linux it also adds the GUI to the applications menu as
+*P-touch Label Printer* (`~/.local/share/applications/printlabel.desktop`). To uninstall, delete that file, the two
+commands and the install folder.
 
 ```bash
 ./setup.sh

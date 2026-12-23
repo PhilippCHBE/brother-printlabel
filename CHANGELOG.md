@@ -22,6 +22,7 @@ Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI,
 - **The code moved to `src/printlabel/`** and installs with `pip` or `pipx`, as the commands `printlabel`, `printlabel-gui`, `labelmaker` and `ptstatus`. `python printlabel.py` no longer exists; `python -m printlabel` does the same as `printlabel`.
 - The large modules are split by responsibility: `cli`, `options`, `config`, `history`, `discovery`, `fonts`, `richtext` and `render`; the printer code is under `printer/` and the GUI under `gui/`.
 - `setup.cmd` and `setup.sh` install into a virtual environment and remove the modules of older versions from the install folder. The wrappers find that environment by themselves, and still run from a checkout.
+- `setup.sh` adds the GUI to the applications menu on Linux (`~/.local/share/applications/printlabel.desktop`), as `setup.cmd` creates a desktop shortcut on Windows.
 - Python 3.10 or newer is required.
 - `printlabel --help` groups the options by topic and has new help texts; the options themselves are unchanged.
 - While the image data is sent, a plain ASCII progress bar replaces the old digit display.
