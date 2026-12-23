@@ -131,8 +131,13 @@ def serial_permission_hint(port, error):
         import pwd
         group = grp.getgrgid(os.stat(port).st_gid)
         user = pwd.getpwuid(os.getuid())
+        active = set(os.getgroups()) | {os.getegid()}
     except (ImportError, OSError, KeyError):
         return f"{message} Check which group owns it (ls -l {port}) and join that group."
+    if group.gr_gid == 0 or group.gr_gid in active:
+        # Joining root's group is no advice to give, and a session that already
+        # has the group is kept out by the device's mode, not by membership.
+        return f"{message} Check its owner and permissions: ls -l {port}"
     relogin = (
         "log out and in again; a new terminal is not enough. "
         f'For the current terminal alone, "newgrp {group.gr_name}" works at once.'

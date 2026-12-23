@@ -105,11 +105,42 @@ posix_only = pytest.mark.skipif(os.name != "posix", reason="groups own serial de
 
 
 @posix_only
-def test_permission_hint_for_a_member_whose_session_is_older(tmp_path):
+def test_permission_hint_when_the_session_already_has_the_group(tmp_path):
     device = tmp_path / "rfcomm0"
     device.write_bytes(b"")
     hint = discovery.serial_permission_hint(str(device), PermissionError(13, "Permission denied"))
-    assert "You are in its group" in hint
+    assert hint.endswith(f"Check its owner and permissions: ls -l {device}")
+    assert "usermod" not in hint and "newgrp" not in hint
+
+
+@posix_only
+def test_permission_hint_does_not_suggest_joining_root(tmp_path, monkeypatch):
+    import grp
+    from types import SimpleNamespace
+
+    device = tmp_path / "rfcomm0"
+    device.write_bytes(b"")
+    monkeypatch.setattr(
+        grp, "getgrgid", lambda gid: SimpleNamespace(gr_name="root", gr_gid=0, gr_mem=[])
+    )
+    hint = discovery.serial_permission_hint(str(device), PermissionError(13, "Permission denied"))
+    assert "usermod" not in hint and "ls -l" in hint
+
+
+@posix_only
+def test_permission_hint_for_a_member_whose_session_is_older(tmp_path, monkeypatch):
+    import grp
+    import pwd
+    from types import SimpleNamespace
+
+    device = tmp_path / "rfcomm0"
+    device.write_bytes(b"")
+    me = pwd.getpwuid(os.getuid()).pw_name
+    monkeypatch.setattr(
+        grp, "getgrgid", lambda gid: SimpleNamespace(gr_name="uucp", gr_gid=-1, gr_mem=[me])
+    )
+    hint = discovery.serial_permission_hint(str(device), PermissionError(13, "Permission denied"))
+    assert "You are in its group uucp" in hint
     assert "a new terminal is not enough" in hint
     assert "newgrp" in hint
 
