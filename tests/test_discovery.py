@@ -1,4 +1,6 @@
 """The Linux hint that lists the steps to set up a Bluetooth printer."""
+import os
+
 import pytest
 
 from printlabel import discovery
@@ -92,3 +94,52 @@ def test_auto_detection_reports_the_steps_instead_of_the_port_list(monkeypatch):
     assert "Install the rfcomm tool" in message
     assert "/dev/ttyS1" not in message
     assert "--comport" in message and "--host" in message
+
+
+def test_permission_hint_only_for_permission_errors():
+    assert discovery.serial_permission_hint("/dev/rfcomm0", OSError(2, "No such file")) is None
+    assert discovery.serial_permission_hint("/dev/rfcomm0", RuntimeError("x")) is None
+
+
+posix_only = pytest.mark.skipif(os.name != "posix", reason="groups own serial devices on POSIX only")
+
+
+@posix_only
+def test_permission_hint_for_a_member_whose_session_is_older(tmp_path):
+    device = tmp_path / "rfcomm0"
+    device.write_bytes(b"")
+    hint = discovery.serial_permission_hint(str(device), PermissionError(13, "Permission denied"))
+    assert "You are in its group" in hint
+    assert "a new terminal is not enough" in hint
+    assert "newgrp" in hint
+
+
+@posix_only
+def test_permission_hint_names_the_group_to_join(tmp_path, monkeypatch):
+    import grp
+    from types import SimpleNamespace
+
+    device = tmp_path / "rfcomm0"
+    device.write_bytes(b"")
+    monkeypatch.setattr(
+        grp, "getgrgid", lambda gid: SimpleNamespace(gr_name="uucp", gr_gid=-1, gr_mem=[])
+    )
+    hint = discovery.serial_permission_hint(str(device), PermissionError(13, "Permission denied"))
+    assert 'sudo usermod -aG uucp "$USER"' in hint
+    assert '"newgrp uucp"' in hint
+
+
+def test_permission_problem_is_not_retried(monkeypatch):
+    from printlabel.printer import connection
+
+    attempts = []
+
+    def denied(port, **kwargs):
+        attempts.append(port)
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(connection.serial, "Serial", denied)
+    monkeypatch.setattr(connection, "serial_permission_hint", lambda port, error: "join the group")
+    with pytest.raises(RuntimeError, match="join the group"):
+        connection.open_serial_with_retry("/dev/rfcomm0")
+    assert len(attempts) == 1

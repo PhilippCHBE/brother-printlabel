@@ -3,6 +3,8 @@ import time
 
 import serial
 
+from ..discovery import serial_permission_hint
+
 
 def open_serial_with_retry(port, timeout=5, attempts=3, retry_delay=2.0):
     """Open a serial port, retrying on transient Bluetooth errors.
@@ -17,6 +19,11 @@ def open_serial_with_retry(port, timeout=5, attempts=3, retry_delay=2.0):
             return serial.Serial(port, timeout=timeout, write_timeout=timeout)
         except (serial.SerialException, OSError) as e:
             last_error = e
+            hint = serial_permission_hint(port, e)
+            if hint:
+                # Waiting does not change the user's groups, and the usual
+                # advice (printer on, paired) would point the wrong way.
+                raise RuntimeError(hint) from e
             if attempt < attempts:
                 print(
                     f"=> Could not open {port} ({e}); "

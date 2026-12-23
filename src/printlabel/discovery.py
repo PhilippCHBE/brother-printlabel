@@ -1,4 +1,5 @@
 """Finding a printer on serial and Bluetooth ports."""
+import errno
 import glob
 import os
 import platform
@@ -116,6 +117,37 @@ def missing_rfcomm_device_hint(port):
     return f"The serial device {port} does not exist. Bound devices: {bound}."
 
 
+def serial_permission_hint(port, error):
+    """Explain "Permission denied" on a serial device, or return None.
+
+    Only on POSIX systems: there the cause is the group that owns the device.
+    On Windows the same error number means the port is in use.
+    """
+    if os.name != "posix" or getattr(error, "errno", None) != errno.EACCES:
+        return None
+    message = f'No permission to open the serial port "{port}".'
+    try:
+        import grp
+        import pwd
+        group = grp.getgrgid(os.stat(port).st_gid)
+        user = pwd.getpwuid(os.getuid())
+    except (ImportError, OSError, KeyError):
+        return f"{message} Check which group owns it (ls -l {port}) and join that group."
+    relogin = (
+        "log out and in again; a new terminal is not enough. "
+        f'For the current terminal alone, "newgrp {group.gr_name}" works at once.'
+    )
+    if user.pw_name in group.gr_mem or user.pw_gid == group.gr_gid:
+        return (
+            f"{message} You are in its group {group.gr_name}, but this session started "
+            f"before you were added: {relogin}"
+        )
+    return (
+        f"{message} It belongs to the group {group.gr_name}. Join it with: "
+        f'sudo usermod -aG {group.gr_name} "$USER", then {relogin}'
+    )
+
+
 def _is_native_linux():
     return platform.system().lower() == "linux" and "microsoft" not in platform.release().lower()
 
@@ -142,7 +174,8 @@ def linux_setup_steps():
     group = _serial_group_to_join()
     if group:
         steps.append(
-            f'Allow yourself to use it: sudo usermod -aG {group} "$USER", then log in again.'
+            f'Allow yourself to use it: sudo usermod -aG {group} "$USER", then log out and '
+            "in again (a new terminal is not enough)."
         )
     steps.append(
         'Check with: printlabel --status (print-label --status after setup.sh), '
