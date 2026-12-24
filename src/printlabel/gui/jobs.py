@@ -4,11 +4,27 @@ import queue
 import subprocess
 import sys
 import threading
+from pathlib import Path
 from tkinter import filedialog
 
 from .preview import has_render_content, render_preview_image
 
-CLI_COMMAND = [sys.executable, "-m", "printlabel"]
+def cli_command():
+    """How to start the command line program from the window.
+
+    In the installed Windows build (PyInstaller) there is no Python to run a
+    module with: printlabel.exe sits next to the window's own executable.
+    """
+    if getattr(sys, "frozen", False):
+        return [str(Path(sys.executable).with_name("printlabel.exe"))]
+    return [sys.executable, "-m", "printlabel"]
+
+
+CLI_COMMAND = cli_command()
+
+# The frozen window has no console, so a console child would open one of its own.
+POPEN_FLAGS = (subprocess.CREATE_NO_WINDOW
+               if getattr(sys, "frozen", False) and sys.platform == "win32" else 0)
 
 
 STATUS_TIMEOUT_S = 90
@@ -34,6 +50,7 @@ class JobsMixin:
             b.configure(state="disabled")
         self.check_button.configure(state="disabled")
         self.cancel_button.configure(state="normal")
+        self.show_job_controls(True)
         self.busy_var.set(title)
         self.progress.configure(mode="indeterminate")
         self.progress.start(12)
@@ -46,6 +63,7 @@ class JobsMixin:
                 self._proc = subprocess.Popen(
                     CLI_COMMAND + argv,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                    stdin=subprocess.DEVNULL, creationflags=POPEN_FLAGS,
                 )
                 try:
                     stdout, stderr = self._proc.communicate(timeout=timeout)
@@ -74,6 +92,7 @@ class JobsMixin:
                 b.configure(state="normal")
             self.check_button.configure(state="normal")
             self.cancel_button.configure(state="disabled")
+            self.show_job_controls(False)
             self.busy_var.set("")
             self.progress.stop()
             # Park the bar empty; a stopped indeterminate bar keeps its block.

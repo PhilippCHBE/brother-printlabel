@@ -1,11 +1,15 @@
 name: Release executable
 
-# A pushed version tag builds printlabel.exe with PyInstaller and publishes it,
-# alone and zipped, as a GitHub release named after the tag.
+# A pushed version tag builds the Windows programs and publishes them as a
+# GitHub release named after the tag: printlabel.exe (single file, alone and
+# zipped) and printlabel-setup-<version>.exe (installer with the window).
+# Started by hand, it builds the same files and keeps them as an artifact of
+# the run, without a release.
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write  # creating the release and uploading its assets
@@ -28,7 +32,13 @@ jobs:
 
       # printlabel.spec stops the build if the tag and the package version differ.
       - name: Build printlabel.exe
-        run: python -m PyInstaller --noconfirm printlabel.spec -- --release-tag "${{ github.ref_name }}"
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            python -m PyInstaller --noconfirm printlabel.spec -- --release-tag "$env:GITHUB_REF_NAME"
+          } else {
+            python -m PyInstaller --noconfirm printlabel.spec
+          }
 
       - name: Smoke test
         run: dist\printlabel.exe --version
@@ -37,10 +47,57 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path dist/printlabel.exe -DestinationPath dist/printlabel.zip
 
+      - name: Build the folder for the installer
+        run: python -m PyInstaller --noconfirm printlabel-app.spec
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $version = python -c "import printlabel; print(printlabel.__version__)"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          & $iscc "/DAppVersion=$version" installer\printlabel.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "SETUP=dist/printlabel-setup-$version.exe" >> $env:GITHUB_ENV
+
+      # Install without questions, run the installed command, check PATH and
+      # the Start menu entry, then uninstall and check that both are gone.
+      - name: Test the installer
+        shell: pwsh
+        run: |
+          $target = "$env:RUNNER_TEMP\printlabel-install"
+          $link = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\P-touch Label Printer.lnk"
+          $before = "$([Environment]::GetEnvironmentVariable("Path", "User"))".Trim(";")
+          Start-Process $env:SETUP -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/DIR=$target" -Wait
+          & "$target\printlabel.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "the installed printlabel.exe failed" }
+          if (-not (Test-Path "$target\printlabel-gui.exe")) { throw "printlabel-gui.exe is missing" }
+          if (-not (Test-Path $link)) { throw "no Start menu entry" }
+          $path = [Environment]::GetEnvironmentVariable("Path", "User")
+          if (";$path;" -notlike "*;$target;*") { throw "the folder is not on PATH: $path" }
+          $uninstaller = Get-ChildItem "$target\unins*.exe" | Select-Object -First 1
+          Start-Process $uninstaller.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+          Start-Sleep -Seconds 5
+          if (Test-Path "$target\printlabel.exe") { throw "the uninstaller left printlabel.exe" }
+          if (Test-Path $link) { throw "the uninstaller left the Start menu entry" }
+          $after = "$([Environment]::GetEnvironmentVariable("Path", "User"))".Trim(";")
+          if ($after -ne $before) { throw "PATH is not as before the installation: $after" }
+
+      - name: Keep the files of a manual run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: printlabel-windows
+          path: |
+            dist/printlabel.exe
+            dist/printlabel-setup-*.exe
+
       - name: Publish the release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
             dist/printlabel.zip
             dist/printlabel.exe
+            dist/printlabel-setup-*.exe

@@ -19,7 +19,16 @@ Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI,
 - Removed `resources/happy-sun.pdf`; the README examples use `resources/sample-icon.png` and `.pdf` instead.
 - Removed the `stale` and `python-syntax-checker` workflows; the `tests` workflow covers the syntax check.
 
+### Added
+- **Windows installer** (`printlabel-setup-<version>.exe` on the releases page): installs the window and the
+  `printlabel` command for the current user, without Python and without administrator rights, with a Start menu
+  entry, an optional `PATH` entry and an uninstaller. `printlabel-app.spec` and `installer/printlabel.iss` build it.
+
 ### Changed
+- **New window layout.** The preview is on top at a fixed height, so the form no longer moves while typing. *Print*
+  is the one highlighted button; *Feed tape* and *Printer status* moved under *More*. The log is folded into a status
+  line that shows the newest message, and unfolds by itself on a warning or an error. The window can no longer be made
+  smaller than its controls need, and the dark theme also colours the menus and the size slider.
 - **The code moved to `src/printlabel/`** and installs with `pip` or `pipx`, as the commands `printlabel`, `printlabel-gui`, `labelmaker` and `ptstatus`. `python printlabel.py` no longer exists; `python -m printlabel` does the same as `printlabel`.
 - The large modules are split by responsibility: `cli`, `options`, `config`, `history`, `discovery`, `fonts`, `richtext` and `render`; the printer code is under `printer/` and the GUI under `gui/`.
 - `setup.cmd` and `setup.sh` install into a virtual environment and remove the modules of older versions from the install folder. The wrappers find that environment by themselves, and still run from a checkout.

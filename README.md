@@ -636,15 +636,16 @@ print-label-gui.cmd             # Windows: double-click, no console window
 ./print-label.sh --gui          # via the shell wrapper
 ```
 
-The window is grouped into **Label**, **Style**, **Output** and **Device** sections, with a device status strip along the top. The layout is compact: font and scale share a line, printer model, tape width and the third-party checkbox share the next, copies/repeat/feed share one line, and the **Device** section is collapsible — folded away it shows a one-line summary such as `PT-P300BT · COM3` or `PT-P950NW · 192.168.1.50:9100`, and it remembers whether you left it open.
+From top to bottom the window shows the printer status, the live preview, the label text with the QR code, barcode and image fields, the **Style** settings and the **Connection** section. Copies, repeat and feed sit in the bottom row next to *More*, *History…*, *Save PNG…* and the highlighted *Print* button; the status line under it repeats the newest message. The preview has a fixed height, so nothing moves while you type, and the window cannot be made smaller than its controls need. The **Connection** section is collapsible — folded away it shows a one-line summary such as `PT-P300BT · COM3` or `PT-P950NW · 192.168.1.50:9100`, and it remembers whether you left it open.
 
 - **Status strip**: *Printer*, *Tape* and *Power* indicators, each a coloured shape plus text (green dot = ready, amber triangle = warning, red cross = error, grey ring = not checked yet). The *Printer* indicator **blinks whenever the printer reports an error**, mirroring the device's own blinking status LED, and its tooltip explains the cause. Fed by `printlabel --status --json`. Press *Check printer* (or `Ctrl+R`); the strip also refreshes automatically after every print or feed, and never polls on its own
 - **Live preview** rendered through the same pipeline as printing, so what you see is pixel-identical to the printed label; the caption shows length, print time, model, tape width, resolved font size, and the preview zoom factor
 - **Model** in the *Style* section (PT-P300BT / PT-P950NW, plus models from the config file): switches the tape widths on offer (up to 36 mm on the PT-P950NW), the preview geometry, the window title and the default connection type
-- **Device** section (collapsible): either a serial/Bluetooth port (dropdown of detected ports, *Rescan*, or `auto`) **or** network printing with the printer's **IP address** and TCP port
+- **Connection** section (collapsible): either a serial/Bluetooth port (dropdown of detected ports, *Rescan*, or `auto`) **or** network printing with the printer's **IP address** and TCP port
 - **Third-party tape** checkbox: prints with the tape width you selected even though the printer reports "media not loaded". Off by default — an empty cassette bay reports exactly the same thing
 - Font picker with the friendly names (`Calibri Bold`, `Impact`, …) or any font file via *Browse…*, font scale slider, copies, repeat-on-one-label, a QR code field and a *Barcode* field (Code 128)
-- *Print*, *Save PNG…*, *Feed tape*, and *Printer status* run `printlabel` in a background thread with a progress bar, a *Cancel* button and a job timeout; the log panel drops argparse usage dumps and colours errors and warnings
+- *Print*, *Save PNG…* and, under *More*, *Feed tape* and *Printer status* run `printlabel` in a background thread with a job timeout; while a job runs, a progress bar and a *Cancel* button appear in the status line
+- The **log** is folded away. The *Log* switch at the bottom right shows it, and a warning or an error unfolds it by itself. It drops argparse usage dumps and colours errors and warnings
 - *History…* opens the print history; double-clicking an entry loads its text and settings back into the form
 - **Menu bar**: *File* (print, save, insert image, history, quit), *Printer* (check, feed, rescan ports, cancel), *View* (light/dark theme, clear log), *Help* (text formatting, shortcuts)
 - **Dark mode** via *View → Dark theme*, remembered between sessions; light mode keeps the platform's native look
@@ -724,6 +725,27 @@ printlabel --host 192.168.1.50 "arial.ttf" "Cachy OS Office"
 labelmaker --host 192.168.1.50 -i resources/asset-tag.png
 ```
 
+## Windows installer
+
+`printlabel-setup-<version>.exe` on the releases page installs the program with its window and needs no Python. It
+installs for the current user only, without administrator rights, into `%LOCALAPPDATA%\Programs\brother-printlabel`,
+adds **P-touch Label Printer** to the Start menu and, if you leave that box ticked, puts the folder on your `PATH`, so
+`printlabel` works in a terminal. *Settings → Apps* removes it again; your settings in `~/.printlabel.json` and the
+print history stay.
+
+The installer and the programs in it are not code-signed, so Windows SmartScreen may warn before the first start.
+
+To build it yourself you need [Inno Setup](https://jrsoftware.org/isinfo.php) 6:
+
+```
+pip install pyinstaller ".[all]"
+python -m PyInstaller --noconfirm printlabel-app.spec
+ISCC /DAppVersion=2.0.0 installer\printlabel.iss
+```
+
+The first command writes the folder `dist\printlabel-app` with `printlabel.exe` and `printlabel-gui.exe`, the second
+packs it into `dist\printlabel-setup-2.0.0.exe`.
+
 ## Creating an executable
 
 `printlabel.spec` describes a single-file Windows console build made with
@@ -736,7 +758,8 @@ python -m PyInstaller --noconfirm printlabel.spec
 
 This writes `dist\printlabel.exe`, which carries the emoji font and needs no Python on the target machine. For releases
 the [build workflow](https://github.com/PhilippCHBE/brother-printlabel/blob/main/.github/workflows/build.yml) does
-this when a `v*` tag is pushed, and attaches the executable, alone and zipped, to the GitHub release.
+this when a `v*` tag is pushed, and attaches the executable, alone and zipped, and the installer to the GitHub
+release. Started by hand, the workflow builds the same files without a release.
 
 ## Notes
 

@@ -6,7 +6,7 @@
 2. Bump `__version__` in `src/printlabel/__init__.py` and `$scriptVersion` in `print-label.ps1`.
 3. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` and update `README.md` where behaviour changed.
 4. Commit, push, and check the CI run.
-5. Tag `vx.y.z` and push the tag. `.github/workflows/build.yml` creates the GitHub release with the Windows executable.
+5. Tag `vx.y.z` and push the tag. `.github/workflows/build.yml` creates the GitHub release with the Windows executable and the installer.
 6. Start the `Publish to PyPI` workflow by hand.
 
 ## First public release

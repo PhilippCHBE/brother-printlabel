@@ -31,7 +31,9 @@ from .layout import LayoutMixin
 from .preview import filter_cli_output, has_render_content, render_preview_image
 from .theme import THEMES, tape_rgb
 
-PREVIEW_MAX_WIDTH = 760
+PREVIEW_MAX_WIDTH = 720
+# The preview panel has a fixed height, so the form below it stays put.
+PREVIEW_MAX_HEIGHT = 180
 PREVIEW_DEBOUNCE_MS = 250  # rendering is off-thread now, so react sooner
 
 
@@ -116,10 +118,13 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         self.merge_var = tk.StringVar()
         self._device_expanded = bool(config.get("device_expanded", False))
         self._muted_labels = []
+        self._menus = []
+        self._menu_defaults = {}
+        self.last_message_var = tk.StringVar(value="")
+        self.size_label_var = tk.StringVar(value="")
         self._native_theme = ttk.Style(self).theme_use()
 
         self.title(self.window_title())
-        self.minsize(700, 560)
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self._build_widgets()
         self._build_menu()
@@ -170,6 +175,8 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         """Append to the log. A tag colours the whole message; without one
         each line is coloured by what it says."""
         forced = tag
+        problem = False
+        last = ""
         self.log_box.configure(state="normal")
         for line in filter_cli_output(message).splitlines() or [""]:
             lower = line.lower()
@@ -186,8 +193,17 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
             else:
                 tag = ""
             self.log_box.insert("end", line.rstrip() + "\n", tag)
+            problem = problem or tag in ("error", "warn")
+            if line.strip() and tag != "step":
+                last = line.strip()
         self.log_box.see("end")
         self.log_box.configure(state="disabled")
+        if last:
+            # The status line under the buttons repeats the newest message.
+            self.last_message_var.set(last if len(last) <= 90 else last[:89] + "…")
+        if problem:
+            # Problems need their details, so they unfold the log.
+            self.show_log()
 
     def get_text(self):
         """Text box content with real newlines encoded as literal \\n."""
@@ -353,15 +369,8 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         image, tape_colour = self.tint_for_tape(image)
         if tape_colour is not None:
             info += f" · {self._status.get('tape_bgcolor')} tape"
-        zoom = max(1, min(4, PREVIEW_MAX_WIDTH // max(image.width, 1)))
-        if zoom > 1:
-            image = image.resize((image.width * zoom, image.height * zoom),
-                                 Image.Resampling.NEAREST)
-            info += f" · {zoom}× zoom"
-        elif image.width > PREVIEW_MAX_WIDTH:
-            ratio = PREVIEW_MAX_WIDTH / image.width
-            image = image.resize((PREVIEW_MAX_WIDTH, int(image.height * ratio)))
-            info += f" · {ratio:.0%} zoom"
+        image, zoom_note = fit_preview(image)
+        info += zoom_note
         if tape_colour is not None:
             # Hint the tape edge so the preview reads as a strip of tape.
             edge = tuple(max(0, channel - 45) for channel in tape_colour)
@@ -430,6 +439,24 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         except Exception as e:
             print(f"Warning: could not save settings: {e}")
         self.destroy()
+
+
+def fit_preview(image, max_width=PREVIEW_MAX_WIDTH, max_height=PREVIEW_MAX_HEIGHT):
+    """Scale a label to the preview panel. Returns (image, note for the info line).
+
+    Small labels are enlarged by a whole factor, which keeps the printer dots
+    crisp; labels larger than the panel are reduced to fit.
+    """
+    ratio = min(max_width / max(image.width, 1), max_height / max(image.height, 1))
+    if ratio >= 2:
+        zoom = min(4, int(ratio))
+        image = image.resize((image.width * zoom, image.height * zoom),
+                             Image.Resampling.NEAREST)
+        return image, f" · {zoom}× zoom"
+    if ratio < 1:
+        size = (max(1, int(image.width * ratio)), max(1, int(image.height * ratio)))
+        return image.resize(size), f" · {ratio:.0%} zoom"
+    return image, ""
 
 
 def enable_hidpi():

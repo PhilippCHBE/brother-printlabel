@@ -1,5 +1,6 @@
 """Building the window: widgets, menu, theme and shortcuts."""
 import tkinter as tk
+from tkinter import font as tkfont
 from tkinter import scrolledtext, ttk
 
 from .. import fonts as font_lookup
@@ -25,6 +26,9 @@ def available_fonts():
 
 
 FRIENDLY_FONTS = available_fonts()
+
+# Room for the tallest preview (see app.PREVIEW_MAX_HEIGHT) and the line under it.
+PREVIEW_PANEL_HEIGHT = 240
 
 
 class LayoutMixin:
@@ -82,13 +86,35 @@ class LayoutMixin:
                             palette["select"])
             self.option_add("*TCombobox*Listbox.selectForeground",
                             palette["fg"])
+            style.configure("TMenubutton", background=palette["field"],
+                            foreground=palette["fg"], arrowcolor=palette["fg"])
+            style.map("TMenubutton",
+                      background=[("active", palette["select"])],
+                      foreground=[("disabled", palette["muted"])])
+            style.configure("Toolbutton", background=palette["bg"],
+                            foreground=palette["fg"])
+            style.map("Toolbutton",
+                      background=[("selected", palette["select"]),
+                                  ("active", palette["select"])])
+            style.configure("Horizontal.TScale", background=palette["bg"],
+                            troughcolor=palette["field"])
         else:
             self.configure(background=palette["bg"])
+        self._theme_menus(palette if dark else None)
         style.configure("Muted.TLabel", background=palette["bg"],
                         foreground=palette["muted"])
         style.configure("Busy.TLabel", background=palette["bg"],
                         foreground=palette["accent"])
-        style.configure("Preview.TLabel", background=palette["field"])
+        style.configure("Preview.TLabel", background=palette["panel"],
+                        foreground=palette["panel_fg"])
+        style.configure("PreviewInfo.TLabel", background=palette["panel"],
+                        foreground=palette["panel_fg"])
+        self.preview_panel.configure(background=palette["panel"])
+        self.print_button.configure(
+            background=palette["accent"], foreground=palette["accent_fg"],
+            activebackground=palette["accent_active"],
+            activeforeground=palette["accent_fg"],
+            disabledforeground=palette["accent_disabled"])
         style.configure("Ok.TLabel", background=palette["bg"],
                         foreground=palette["ok"])
         style.configure("Fail.TLabel", background=palette["bg"],
@@ -101,6 +127,8 @@ class LayoutMixin:
                                   foreground=palette["field_fg"],
                                   insertbackground=palette["fg"],
                                   selectbackground=palette["select"])
+        self.text_box.configure(highlightbackground=palette["border"],
+                                highlightcolor=palette["accent"])
         self.log_box.tag_configure("error", foreground=palette["error"])
         self.log_box.tag_configure("warn", foreground=palette["warn"])
         self.log_box.tag_configure("step", foreground=palette["step"])
@@ -109,130 +137,236 @@ class LayoutMixin:
             indicator.redraw()
         for label in self._muted_labels:
             label.configure(style="Muted.TLabel")
-        self.preview_label.configure(style="Preview.TLabel")
         self.schedule_preview()
+        self.update_minsize()
+
+    def _theme_menus(self, palette):
+        """Colour the menus in the dark theme; None restores their own look.
+
+        Windows draws the menu bar itself and ignores this, the drop-down
+        menus and every menu on Linux follow it.
+        """
+        for menu in self._menus:
+            if menu not in self._menu_defaults:
+                self._menu_defaults[menu] = {
+                    option: menu.cget(option) for option in
+                    ("background", "foreground", "activebackground",
+                     "activeforeground")}
+            if palette is None:
+                options = self._menu_defaults[menu]
+            else:
+                options = {"background": palette["bg"], "foreground": palette["fg"],
+                           "activebackground": palette["select"],
+                           "activeforeground": palette["fg"]}
+            try:
+                menu.configure(**options)
+            except tk.TclError:
+                pass
 
     # ── Layout ────────────────────────────────────────────────────────────
     def _build_widgets(self):
         pad = {"padx": 6, "pady": 3}
         outer = ttk.Frame(self)
-        outer.pack(fill="both", expand=True, padx=8, pady=6)
+        outer.pack(fill="both", expand=True, padx=10, pady=8)
 
         # ── Status strip ──────────────────────────────────────────────────
-        strip = ttk.Frame(outer, relief="groove", padding=6)
-        strip.pack(fill="x", pady=(0, 6))
+        strip = ttk.Frame(outer)
+        strip.pack(side="top", fill="x", pady=(0, 8))
         self.ind_printer = Indicator(strip, "Printer")
-        self.ind_printer.pack(side="left", padx=(0, 14))
+        self.ind_printer.pack(side="left", padx=(0, 16))
         self.ind_tape = Indicator(strip, "Tape")
-        self.ind_tape.pack(side="left", padx=(0, 14))
+        self.ind_tape.pack(side="left", padx=(0, 16))
         self.ind_power = Indicator(strip, "Power")
-        self.ind_power.pack(side="left", padx=(0, 14))
+        self.ind_power.pack(side="left", padx=(0, 16))
         self.check_button = ttk.Button(strip, text="Check printer",
                                        command=self.refresh_status)
         self.check_button.pack(side="right")
 
-        # ── Label ─────────────────────────────────────────────────────────
-        box = ttk.LabelFrame(outer, text="Label", padding=4)
-        box.pack(fill="x", pady=3)
-        box.columnconfigure(1, weight=1)
-        ttk.Label(box, text="Text:").grid(row=0, column=0, sticky="nw", **pad)
-        self.text_box = tk.Text(box, width=52, height=3, undo=True)
-        self.text_box.grid(row=0, column=1, columnspan=3, sticky="ew", **pad)
+        # ── Preview: on top, at a fixed height so typing moves nothing ────
+        self.preview_panel = tk.Frame(outer, height=PREVIEW_PANEL_HEIGHT,
+                                      borderwidth=0, highlightthickness=0)
+        self.preview_panel.pack(side="top", fill="x")
+        self.preview_panel.pack_propagate(False)
+        self.info_label = ttk.Label(self.preview_panel, textvariable=self.info_var,
+                                    style="PreviewInfo.TLabel", anchor="center")
+        self.info_label.pack(side="bottom", fill="x", pady=(0, 8))
+        self.preview_label = ttk.Label(self.preview_panel, anchor="center",
+                                       style="Preview.TLabel")
+        self.preview_label.pack(fill="both", expand=True, padx=10, pady=(10, 4))
+
+        # The rows below are packed bottom-up before the form, so a small
+        # window squeezes the form and never hides the buttons.
+        # ── Status line: last message, job progress, log switch ───────────
+        self.status_bar = ttk.Frame(outer)
+        self.status_bar.pack(side="bottom", fill="x", pady=(6, 0))
+        self.log_visible = tk.BooleanVar(value=False)
+        ttk.Checkbutton(self.status_bar, text="Log", style="Toolbutton",
+                        variable=self.log_visible,
+                        command=self.toggle_log).pack(side="right")
+        self.cancel_button = ttk.Button(self.status_bar, text="Cancel",
+                                        command=self.cancel_job, state="disabled")
+        # Starts empty: an indeterminate bar parks a filled block when stopped.
+        self.progress = ttk.Progressbar(self.status_bar, mode="determinate",
+                                        value=0, length=110)
+        # Cancel and the progress bar only show while a job runs.
+        ttk.Label(self.status_bar, textvariable=self.busy_var,
+                  style="Busy.TLabel").pack(side="left")
+        self.flash_label = ttk.Label(self.status_bar, textvariable=self.flash_var,
+                                     style="Ok.TLabel")
+        self.flash_label.pack(side="left", padx=(0, 6))
+        last = ttk.Label(self.status_bar, textvariable=self.last_message_var)
+        last.pack(side="left", fill="x", expand=True)
+        self._muted_labels.append(last)
+
+        # ── Log: folded away until asked for or until something goes wrong ─
+        self.log_box = scrolledtext.ScrolledText(outer, height=7, state="disabled",
+                                                 wrap="word")
+        self.log_box.tag_configure("error", foreground="#c62828")
+        self.log_box.tag_configure("warn", foreground="#ef6c00")
+        self.log_box.tag_configure("step", foreground="#666666")
+
+        # ── Actions: output settings left, one main button right ──────────
+        self.action_bar = ttk.Frame(outer)
+        self.action_bar.pack(side="bottom", fill="x", pady=(10, 0))
+        bar = self.action_bar
+        ttk.Label(bar, text="Copies").pack(side="left", padx=(0, 4))
+        copies = ttk.Spinbox(bar, from_=1, to=20, textvariable=self.copies_var,
+                             width=4)
+        copies.pack(side="left", padx=(0, 12))
+        Tooltip(copies, "Number of separate labels to print.")
+        ttk.Label(bar, text="Repeat").pack(side="left", padx=(0, 4))
+        repeat = ttk.Spinbox(bar, from_=1, to=20, textvariable=self.repeat_var,
+                             width=4)
+        repeat.pack(side="left", padx=(0, 12))
+        Tooltip(repeat, "Tile the text this many times on one single label.")
+        feed = ttk.Checkbutton(bar, text="Feed after print", variable=self.feed_var)
+        feed.pack(side="left")
+        Tooltip(feed, "Eject the label after printing, so it can be cut off.")
+
+        # A classic tk button: the native ttk themes ignore colours, and the
+        # main action should be the one thing that stands out.
+        self.print_button = tk.Button(
+            bar, text="Print", command=self.do_print, relief="flat",
+            borderwidth=0, padx=26, pady=5, cursor="hand2",
+            font=self._bold_font())
+        self.print_button.pack(side="right")
+        save_button = ttk.Button(bar, text="Save PNG…", command=self.do_save)
+        save_button.pack(side="right", padx=(6, 8))
+        # Earlier labels are one click away: reprinting is the common case.
+        history_button = ttk.Button(bar, text="History…", command=self.show_history)
+        history_button.pack(side="right")
+        Tooltip(history_button, "Earlier labels, to print again or edit (Ctrl+H).")
+        more = ttk.Button(bar, text="More ▾")
+        more_menu = tk.Menu(more, tearoff=0)
+        more_menu.add_command(label="Feed tape", command=self.do_feed)
+        more_menu.add_command(label="Printer status", command=self.do_status)
+        more.configure(command=lambda: more_menu.tk_popup(
+            more.winfo_rootx(), more.winfo_rooty() + more.winfo_height()))
+        more.pack(side="right", padx=(0, 6))
+        self._menus.append(more_menu)
+        self.action_buttons = [self.print_button, save_button, history_button, more]
+
+        # ── Form: text, codes and image, then the style card ──────────────
+        form = ttk.Frame(outer)
+        form.pack(side="top", fill="both", expand=True, pady=(10, 0))
+        for column in range(3):
+            form.columnconfigure(column, weight=1, uniform="codes")
+        form.rowconfigure(1, weight=1)
+        ttk.Label(form, text="Label text").grid(row=0, column=0, sticky="w")
+        self.text_box = tk.Text(form, width=52, height=3, undo=True, wrap="word",
+                                relief="flat", borderwidth=0, highlightthickness=1,
+                                padx=6, pady=4)
+        self.text_box.grid(row=1, column=0, columnspan=3, sticky="nsew", pady=(2, 2))
         self.text_box.bind("<KeyRelease>", lambda _e: self.schedule_preview())
         self.text_box.bind("<<Paste>>", lambda _e: self.after(1, self.schedule_preview))
-        hint = ttk.Label(box, text="**bold** (Ctrl+B)  ·  Enter = new line  ·  "
-                                   "emoji supported")
-        hint.grid(row=1, column=1, sticky="w", padx=6)
+        hint = ttk.Label(form, text="**bold** (Ctrl+B)  ·  Enter = new line  ·  "
+                                    "emoji supported")
+        hint.grid(row=2, column=0, columnspan=3, sticky="w")
         self._muted_labels.append(hint)
-        ttk.Label(box, text="QR code:").grid(row=2, column=0, sticky="w", **pad)
-        ttk.Entry(box, textvariable=self.qr_var).grid(
-            row=2, column=1, columnspan=3, sticky="ew", **pad)
-        ttk.Label(box, text="Barcode:").grid(row=3, column=0, sticky="w", **pad)
-        barcode_entry = ttk.Entry(box, textvariable=self.barcode_var)
-        barcode_entry.grid(row=3, column=1, columnspan=3, sticky="ew", **pad)
+
+        ttk.Label(form, text="QR code").grid(
+            row=3, column=0, sticky="w", pady=(10, 2))
+        ttk.Label(form, text="Barcode (Code 128)").grid(
+            row=3, column=1, sticky="w", padx=(8, 0), pady=(10, 2))
+        ttk.Label(form, text="Image").grid(
+            row=3, column=2, sticky="w", padx=(8, 0), pady=(10, 2))
+        ttk.Entry(form, textvariable=self.qr_var).grid(row=4, column=0, sticky="ew")
+        barcode_entry = ttk.Entry(form, textvariable=self.barcode_var)
+        barcode_entry.grid(row=4, column=1, sticky="ew", padx=(8, 0))
         Tooltip(barcode_entry, "Code 128 barcode, placed after the QR code and before\n"
                                "the text. ASCII letters, digits, spaces and punctuation;\n"
                                "repeat the value as label text to make it readable.")
-        ttk.Label(box, text="Image:").grid(row=4, column=0, sticky="w", **pad)
-        ttk.Entry(box, textvariable=self.merge_var).grid(
-            row=4, column=1, columnspan=2, sticky="ew", **pad)
-        ttk.Button(box, text="Browse…", command=self.browse_merge).grid(
-            row=4, column=3, sticky="w", **pad)
+        image_row = ttk.Frame(form)
+        image_row.grid(row=4, column=2, sticky="ew", padx=(8, 0))
+        image_row.columnconfigure(0, weight=1)
+        ttk.Entry(image_row, textvariable=self.merge_var).grid(
+            row=0, column=0, sticky="ew")
+        ttk.Button(image_row, text="Browse…", width=9,
+                   command=self.browse_merge).grid(row=0, column=1, padx=(4, 0))
 
-        # ── Style: font + scale on one line, model + tape on the next ────
-        box = ttk.LabelFrame(outer, text="Style", padding=4)
-        box.pack(fill="x", pady=3)
-        box.columnconfigure(4, weight=1)
-        ttk.Label(box, text="Font:").grid(row=0, column=0, sticky="w", **pad)
-        ttk.Combobox(box, textvariable=self.font_var, values=FRIENDLY_FONTS,
-                     width=22).grid(row=0, column=1, sticky="w", **pad)
-        ttk.Button(box, text="Browse…", command=self.browse_font).grid(
-            row=0, column=2, sticky="w", **pad)
-        ttk.Label(box, text="Scale %:").grid(row=0, column=3, sticky="e", **pad)
+        # ── Style card: font and size, then model, tape and length ────────
+        box = ttk.LabelFrame(form, text="Style", padding=(8, 4))
+        box.grid(row=5, column=0, columnspan=3, sticky="ew", pady=(12, 0))
+        for column in range(4):
+            box.columnconfigure(column, weight=1, uniform="style")
+        ttk.Label(box, text="Font").grid(
+            row=0, column=0, columnspan=2, sticky="w", padx=6)
+        ttk.Label(box, textvariable=self.size_label_var).grid(
+            row=0, column=2, columnspan=2, sticky="w", padx=6)
+        font_row = ttk.Frame(box)
+        font_row.grid(row=1, column=0, columnspan=2, sticky="ew", **pad)
+        font_row.columnconfigure(0, weight=1)
+        ttk.Combobox(font_row, textvariable=self.font_var,
+                     values=FRIENDLY_FONTS).grid(row=0, column=0, sticky="ew")
+        ttk.Button(font_row, text="Browse…", width=9,
+                   command=self.browse_font).grid(row=0, column=1, padx=(4, 0))
         ttk.Scale(box, from_=10, to=100, variable=self.scale_var,
                   command=lambda v: self.scale_var.set(round(float(v)))).grid(
-            row=0, column=4, sticky="ew", **pad)
-        ttk.Label(box, textvariable=self.scale_var, width=4).grid(
-            row=0, column=5, sticky="w", **pad)
+            row=1, column=2, columnspan=2, sticky="ew", **pad)
 
-        # The model sets the tape widths on offer, so the two sit side by
-        # side here rather than the model hiding in the folded Device box.
-        ttk.Label(box, text="Model:").grid(row=1, column=0, sticky="w", **pad)
+        # The model sets the tape widths on offer, so the two sit side by side.
+        ttk.Label(box, text="Model").grid(row=2, column=0, sticky="w", padx=6,
+                                          pady=(6, 0))
+        ttk.Label(box, text="Tape (mm)").grid(row=2, column=1, sticky="w", padx=6,
+                                              pady=(6, 0))
+        ttk.Label(box, text="Fixed length (mm)").grid(
+            row=2, column=2, sticky="w", padx=6, pady=(6, 0))
         model_box = ttk.Combobox(box, textvariable=self.model_var,
-                                 values=self.model_labels, width=14,
-                                 state="readonly")
-        model_box.grid(row=1, column=1, sticky="w", **pad)
+                                 values=self.model_labels, state="readonly")
+        model_box.grid(row=3, column=0, sticky="ew", **pad)
         Tooltip(model_box, "Printer model. Sets the tape widths on offer, the\n"
                            "preview geometry and the default connection type.")
-        ttk.Label(box, text="Tape (mm):").grid(row=1, column=2, sticky="e", **pad)
         self.tape_box = ttk.Combobox(box, textvariable=self.tape_var,
-                                     values=self.model_widths(), width=5,
-                                     state="readonly")
-        self.tape_box.grid(row=1, column=3, sticky="w", **pad)
-        third = ttk.Checkbutton(box, variable=self.thirdparty_var,
+                                     values=self.model_widths(), state="readonly")
+        self.tape_box.grid(row=3, column=1, sticky="ew", **pad)
+        width_entry = ttk.Entry(box, textvariable=self.fixed_width_var)
+        width_entry.grid(row=3, column=2, sticky="ew", **pad)
+        Tooltip(width_entry, "Pad the label to exactly this length in mm.\n"
+                             "Leave empty to size it to the text.")
+        checks = ttk.Frame(box)
+        checks.grid(row=2, column=3, rowspan=2, sticky="sw", padx=6, pady=(0, 3))
+        ttk.Checkbutton(checks, text="Center text", variable=self.center_var,
+                        command=self.schedule_preview).pack(anchor="w")
+        third = ttk.Checkbutton(checks, variable=self.thirdparty_var,
                                 text="Third-party tape")
-        third.grid(row=1, column=4, columnspan=2, sticky="w", **pad)
+        third.pack(anchor="w")
         Tooltip(third, "Print with the tape width selected here even though the\n"
                        "printer reports “media not loaded”. Clone cassettes lack\n"
                        "Brother's ID resistor — but so does an empty cassette bay,\n"
                        "so this stays off by default.")
-
-        ttk.Checkbutton(box, text="Center text", variable=self.center_var,
-                        command=self.schedule_preview).grid(
-            row=2, column=0, columnspan=2, sticky="w", **pad)
-        ttk.Label(box, text="Fixed width (mm):").grid(
-            row=2, column=2, sticky="e", **pad)
-        width_entry = ttk.Entry(box, textvariable=self.fixed_width_var, width=6)
-        width_entry.grid(row=2, column=3, sticky="w", **pad)
-        Tooltip(width_entry, "Pad the label to exactly this length in mm.\n"
-                             "Leave empty to size it to the text.")
         self.fixed_width_var.trace_add("write", lambda *_: self.schedule_preview())
         self.merge_var.trace_add("write", lambda *_: self.schedule_preview())
+        self.scale_var.trace_add("write", lambda *_: self.update_size_label())
+        self.update_size_label()
 
-        # ── Output: copies, repeat and feed on one line ───────────────────
-        box = ttk.LabelFrame(outer, text="Output", padding=4)
-        box.pack(fill="x", pady=3)
-        ttk.Label(box, text="Copies:").pack(side="left", padx=(6, 3), pady=3)
-        copies = ttk.Spinbox(box, from_=1, to=20, textvariable=self.copies_var,
-                             width=4)
-        copies.pack(side="left", padx=(0, 12), pady=3)
-        Tooltip(copies, "Number of separate labels to print.")
-        ttk.Label(box, text="Repeat ×:").pack(side="left", padx=(0, 3), pady=3)
-        repeat = ttk.Spinbox(box, from_=1, to=20, textvariable=self.repeat_var,
-                             width=4)
-        repeat.pack(side="left", padx=(0, 12), pady=3)
-        Tooltip(repeat, "Tile the text this many times on one single label.")
-        ttk.Checkbutton(box, text="Feed (eject) after print",
-                        variable=self.feed_var).pack(side="left", padx=6, pady=3)
-
-        # ── Device: collapsible, remembers its state ──────────────────────
+        # ── Connection: collapsible, remembers its state ──────────────────
         self.device_box = CollapsibleFrame(
-            outer, "Device", expanded=self._device_expanded)
-        self.device_box.pack(fill="x", pady=3)
+            form, "Connection", expanded=self._device_expanded,
+            on_toggle=lambda _expanded: self.update_minsize())
+        self.device_box.grid(row=6, column=0, columnspan=3, sticky="ew", pady=(8, 0))
         box = self.device_box.body
         box.columnconfigure(2, weight=1)
 
-        # The printer model is in the Style section, next to the tape width.
         ttk.Radiobutton(box, text="Serial / Bluetooth", value="serial",
                         variable=self.link_var,
                         command=self.on_link_change).grid(row=0, column=0, sticky="w", **pad)
@@ -261,46 +395,48 @@ class LayoutMixin:
             var.trace_add("write", lambda *_: self.update_device_summary())
         self.update_device_summary()
 
-        # ── Actions ───────────────────────────────────────────────────────
-        btns = ttk.Frame(outer)
-        btns.pack(fill="x", pady=(6, 3))
-        self.action_buttons = []
-        for label, cmd in (
-            ("Print", self.do_print),
-            ("Save PNG…", self.do_save),
-            ("Feed tape", self.do_feed),
-            ("Printer status", self.do_status),
-            ("History…", self.show_history),
-        ):
-            b = ttk.Button(btns, text=label, command=cmd)
-            b.pack(side="left", padx=4)
-            self.action_buttons.append(b)
-        self.action_buttons[0].configure(default="active")
-        self.cancel_button = ttk.Button(btns, text="Cancel", command=self.cancel_job,
-                                        state="disabled")
-        self.cancel_button.pack(side="right", padx=4)
-        # Starts empty: an indeterminate bar parks a filled block when stopped.
-        self.progress = ttk.Progressbar(btns, mode="determinate", value=0,
-                                        length=110)
-        self.progress.pack(side="right", padx=4)
-        self.flash_label = ttk.Label(btns, textvariable=self.flash_var,
-                                     style="Ok.TLabel")
-        self.flash_label.pack(side="right", padx=4)
-        ttk.Label(btns, textvariable=self.busy_var, style="Busy.TLabel").pack(
-            side="right", padx=4)
-
-        # ── Preview + log ─────────────────────────────────────────────────
-        self.preview_label = ttk.Label(outer, relief="sunken", anchor="center")
-        self.preview_label.pack(fill="both", expand=True, pady=(6, 2))
-        ttk.Label(outer, textvariable=self.info_var).pack(anchor="w")
-
-        self.log_box = scrolledtext.ScrolledText(outer, height=7, state="disabled", wrap="word")
-        self.log_box.pack(fill="both", expand=True, pady=(4, 0))
-        self.log_box.tag_configure("error", foreground="#c62828")
-        self.log_box.tag_configure("warn", foreground="#ef6c00")
-        self.log_box.tag_configure("step", foreground="#666666")
-
         self.rescan_ports(quiet=True)
+
+    def _bold_font(self):
+        font = tkfont.nametofont("TkDefaultFont").copy()
+        font.configure(weight="bold")
+        return font
+
+    def update_size_label(self):
+        self.size_label_var.set(f"Size {self._int_var(self.scale_var, 50)} %")
+
+    def show_job_controls(self, running):
+        """Cancel and the progress bar sit in the status line during a job."""
+        if running:
+            self.cancel_button.pack(side="right", padx=6)
+            self.progress.pack(side="right", padx=4)
+        else:
+            self.cancel_button.pack_forget()
+            self.progress.pack_forget()
+
+    def update_minsize(self):
+        """Keep the window at least as large as its controls need right now.
+
+        Called whenever that changes: theme, log and Connection section. A
+        window that is too small grows; one that is larger keeps its size.
+        """
+        self.update_idletasks()
+        self.minsize(max(720, self.winfo_reqwidth()), self.winfo_reqheight())
+
+    def toggle_log(self):
+        """Show or fold the log, following the Log switch."""
+        if self.log_visible.get():
+            self.log_box.pack(side="bottom", fill="x", pady=(6, 0),
+                              after=self.status_bar)
+            self.log_box.see("end")
+        else:
+            self.log_box.pack_forget()
+        self.update_minsize()
+
+    def show_log(self):
+        if not self.log_visible.get():
+            self.log_visible.set(True)
+            self.toggle_log()
 
     def _build_menu(self):
         menubar = tk.Menu(self)
@@ -348,6 +484,7 @@ class LayoutMixin:
                               command=self.show_shortcut_help)
         menubar.add_cascade(label="Help", menu=help_menu, underline=0)
 
+        self._menus += [menubar, file_menu, printer_menu, view_menu, help_menu]
         self.configure(menu=menubar)
 
     def show_formatting_help(self):

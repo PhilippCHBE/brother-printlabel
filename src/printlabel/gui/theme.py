@@ -57,11 +57,15 @@ THEMES = {
         "field_fg": "#1a1a1a", "muted": "#666666", "select": "#cde3ff",
         "error": "#c62828", "warn": "#ef6c00", "step": "#666666",
         "accent": "#1565c0", "ok": "#2e7d32",
+        "accent_fg": "#ffffff", "accent_active": "#0f4f9c",
+        "accent_disabled": "#a9c4e6", "panel": "#e2e5ea", "panel_fg": "#3f4852", "border": "#adb3bc",
     },
     "dark": {
         "bg": "#242629", "fg": "#e8e8e8", "field": "#1b1d20",
         "field_fg": "#e8e8e8", "muted": "#9aa0a6", "select": "#31456b",
         "error": "#ef7b7b", "warn": "#f0a45a", "step": "#9aa0a6",
         "accent": "#7fb0ef", "ok": "#7bc47f",
+        "accent_fg": "#14171a", "accent_active": "#a3c6f4",
+        "accent_disabled": "#4a607c", "panel": "#131517", "panel_fg": "#b3bac3", "border": "#5a626c",
     },
 }
