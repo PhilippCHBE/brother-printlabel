@@ -10,6 +10,8 @@ behaviour while it had no license; see `THIRD_PARTY_NOTICES.md`.
 
 Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI, also after the rewrite (2026-12-21, 6 mm tape: multi-line text, bold markup, waiting for the label to finish). The PT-P950NW was not available: its network path is unchanged and checked against a simulated printer.
 
+The Windows installer was built by the release workflow, which installs it, runs the installed command and uninstalls it again, and it was installed by hand on Windows 11 (2026-12-24).
+
 ### License
 - **EUPL-1.2** (`LICENSE`). `THIRD_PARTY_NOTICES.md` records the origin and terms of the protocol code (CC0 and
   public domain) and of the bundled font.

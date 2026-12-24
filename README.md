@@ -452,6 +452,23 @@ printlabel -s --preview --stroke-width 1 --fill-color white --stroke-fill black 
 
 Python 3.10 or newer. Windows and Linux are tested.
 
+### Windows installer
+
+The simplest way on Windows: download `printlabel-setup-<version>.exe` from the
+[releases page](https://github.com/PhilippCHBE/brother-printlabel/releases) and run it. It needs no Python and no
+administrator rights, and installs for the current user into `%LOCALAPPDATA%\Programs\brother-printlabel`.
+
+- **Start the window** from the Start menu: press the Windows key and type *P-touch*. The installer's last page can
+  start it right away, and a desktop icon is optional.
+- **In a terminal**, `printlabel` and `printlabel-gui` work if you left *Make the printlabel command available in
+  terminals* ticked; open a new terminal after installing. Without it, call the program by its path, in PowerShell:
+  `& "$env:LOCALAPPDATA\Programs\brother-printlabel\printlabel.exe" --version`
+- **Uninstall** under *Settings → Apps*. Your settings in `~/.printlabel.json` and the print history stay.
+
+The installer and the programs in it are not code-signed, so Windows SmartScreen may warn before the first start:
+choose *More info*, then *Run anyway*. The PowerShell and shell wrappers aren't part of it; for those, take the
+installer scripts below.
+
 ### With pipx
 
 ```
@@ -725,31 +742,12 @@ printlabel --host 192.168.1.50 "arial.ttf" "Cachy OS Office"
 labelmaker --host 192.168.1.50 -i resources/asset-tag.png
 ```
 
-## Windows installer
-
-`printlabel-setup-<version>.exe` on the releases page installs the program with its window and needs no Python. It
-installs for the current user only, without administrator rights, into `%LOCALAPPDATA%\Programs\brother-printlabel`,
-adds **P-touch Label Printer** to the Start menu and, if you leave that box ticked, puts the folder on your `PATH`, so
-`printlabel` works in a terminal. *Settings → Apps* removes it again; your settings in `~/.printlabel.json` and the
-print history stay.
-
-The installer and the programs in it are not code-signed, so Windows SmartScreen may warn before the first start.
-
-To build it yourself you need [Inno Setup](https://jrsoftware.org/isinfo.php) 6:
-
-```
-pip install pyinstaller ".[all]"
-python -m PyInstaller --noconfirm printlabel-app.spec
-ISCC /DAppVersion=2.0.0 installer\printlabel.iss
-```
-
-The first command writes the folder `dist\printlabel-app` with `printlabel.exe` and `printlabel-gui.exe`, the second
-packs it into `dist\printlabel-setup-2.0.0.exe`.
-
 ## Creating an executable
 
-`printlabel.spec` describes a single-file Windows console build made with
-[PyInstaller](https://pyinstaller.org/en/stable/). From a checkout:
+Two Windows builds are made with [PyInstaller](https://pyinstaller.org/en/stable/): a single-file command line program,
+and the [installer](#windows-installer) with the window.
+
+`printlabel.spec` describes the single-file console build. From a checkout:
 
 ```
 pip install pyinstaller ".[all]"
@@ -760,6 +758,17 @@ This writes `dist\printlabel.exe`, which carries the emoji font and needs no Pyt
 the [build workflow](https://github.com/PhilippCHBE/brother-printlabel/blob/main/.github/workflows/build.yml) does
 this when a `v*` tag is pushed, and attaches the executable, alone and zipped, and the installer to the GitHub
 release. Started by hand, the workflow builds the same files without a release.
+
+For the installer you also need [Inno Setup](https://jrsoftware.org/isinfo.php) 6:
+
+```
+python -m PyInstaller --noconfirm printlabel-app.spec
+ISCC /DAppVersion=2.0.0 installer\printlabel.iss
+```
+
+The first command writes the folder `dist\printlabel-app` with `printlabel.exe` and `printlabel-gui.exe`, which share
+their libraries; the second packs it into `dist\printlabel-setup-2.0.0.exe`. The window of this build runs its print
+jobs through the `printlabel.exe` next to it.
 
 ## Notes
 

@@ -3,6 +3,8 @@
 ## Every release
 
 1. `python -m pytest tests/ -q` passes, and labels printed on a real PT-P300BT from the CLI and from the GUI come out right.
+   For the Windows installer, start the `Release executable` workflow by hand, install the
+   `printlabel-setup-x.y.z.exe` from the run's artifact and print a label from the installed window.
 2. Bump `__version__` in `src/printlabel/__init__.py` and `$scriptVersion` in `print-label.ps1`.
 3. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` and update `README.md` where behaviour changed.
 4. Commit, push, and check the CI run.
