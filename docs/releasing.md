@@ -11,10 +11,10 @@
 
 ## First public release
 
-Done once, for 2.0.0. The code is under the MIT License; `THIRD_PARTY_NOTICES.md` explains where the rest comes from
+Done once, for 2.0.0. The code is under the EUPL-1.2; `THIRD_PARTY_NOTICES.md` explains where the rest comes from
 and `docs/provenance.md` how the code was checked for remains of Ircama/PT-P300BT.
 
-1. **History** (done 2026-12-21). The earlier history holds code from Ircama/PT-P300BT, which has no license, and a
+1. **History** (done 2026-12-21). The earlier history holds code from Ircama/PT-P300BT, which had no license then, and a
    private address. The public repository starts from one new root commit with the tree of `public-prep`, authored
    with the noreply identity. Before every push, check that the tree holds no private address or local path, and
    never push `main`, `public-prep` or tags to it.
@@ -22,9 +22,10 @@ and `docs/provenance.md` how the code was checked for remains of Ircama/PT-P300B
    repository `brother-labelprinter-cli` keeps the old history for reference.
 3. **Checks** (done 2026-12-21). The `tests` run passed; the wheel was built and installed in a new virtual
    environment; labels were printed from the CLI and the GUI.
-4. **License clearance** (open). The rewrite was not clean-room. Ircama was asked on 2026-12-21 for a license or an OK
-   on [Ircama/PT-P300BT#17](https://github.com/Ircama/PT-P300BT/issues/17), and a legal review was requested. The
-   repository stays private until one of them clears it.
+4. **License clearance** (done 2026-12-24). The rewrite was not clean-room. Ircama was asked on 2026-12-21 for a
+   license or an OK on [Ircama/PT-P300BT#17](https://github.com/Ircama/PT-P300BT/issues/17), put that project under
+   the EUPL-1.2 on 2026-12-24 and allowed reuse under its terms. This project changed from the MIT License to the
+   EUPL-1.2 in answer.
 5. **Publish.** Make the repository public. Then follow steps 5 and 6 of *Every release* above with `v2.0.0`. For
    step 6, first add a pending trusted publisher on pypi.org (project `brother-printlabel`, this repository, workflow
    `publish.yml`, environment `pypi`) and create the `pypi` environment in the repository settings.

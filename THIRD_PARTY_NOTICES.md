@@ -1,6 +1,7 @@
 # Third-party notices
 
-The code of this project is under the MIT License (`LICENSE`), except for the parts listed here.
+This project is Copyright (c) 2026 PhilippCHBE and licensed under the European Union Public Licence, version 1.2
+(EUPL-1.2, `LICENSE`). This page lists the parts that come from elsewhere and their terms.
 
 ## Printer protocol code
 
@@ -13,15 +14,19 @@ The code of this project is under the MIT License (`LICENSE`), except for the pa
   which its author released into the public domain on 2026-11-05
   ([comment](https://gist.github.com/dogtopus/64ae743825e42f2bb8ec79cea7ad2057?permalink_comment_id=6458249#gistcomment-6458249)).
 
-The changes made to that code in this project are under the MIT License.
+The changes made to that code in this project are under the EUPL-1.2.
 
 ## Earlier project
 
-This program grew out of a fork of [Ircama/PT-P300BT](https://github.com/Ircama/PT-P300BT), which has no license.
-The parts that had come from that project (the command-line options, the text and image rendering, the printer job
-steps and the build files) were rewritten for version 2.0.0 from written specifications of their behaviour. What
-remains in common are short, generic statements that any implementation of the same behaviour would contain. The
-rewrite was done by people who had seen the earlier code, so it is not a clean-room implementation.
+This program grew out of a fork of [Ircama/PT-P300BT](https://github.com/Ircama/PT-P300BT), Copyright (c) 2026
+Ircama. That project had no license until 2026-12-24 and is under the EUPL-1.2 since then; its author
+[allows](https://github.com/Ircama/PT-P300BT/issues/17#issuecomment-8030797738) reusing and adapting its code under
+those terms. This project uses the same license, so whatever it still owes to that project is covered by it.
+
+While it had no license, the parts that had come from it (the command-line options, the text and image rendering, the
+printer job steps and the build files) were rewritten for version 2.0.0 from written specifications of their
+behaviour. What remains in common are short, generic statements that any implementation of the same behaviour would
+contain. The rewrite was done by people who had seen the earlier code, so it is not a clean-room implementation.
 `docs/provenance.md` describes how the code was checked for remains of that project and what was found.
 
 Some features go back to ideas from that project and its contributors, credited here without any of their code:

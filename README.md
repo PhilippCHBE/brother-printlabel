@@ -781,8 +781,12 @@ from that project and its contributors. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOT
 
 ## License
 
-MIT License, see [LICENSE](LICENSE). The bundled Noto Emoji font is under the SIL Open Font License 1.1, and the
-protocol code's origins are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Copyright (c) 2026 PhilippCHBE
+
+Licensed under the EUPL, the European Union Public Licence, version 1.2 only; see [LICENSE](LICENSE). In short: you
+may use, change and pass on the program, and a changed version that you pass on stays under the EUPL or one of the
+licences it names as compatible, with its source code. The bundled Noto Emoji font is under the SIL Open Font License
+1.1, and the origins of the rest are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 This project is not affiliated with or endorsed by Brother Industries, Ltd. Brother and P-touch are trademarks of their
 owner.

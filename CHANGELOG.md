@@ -4,13 +4,14 @@
 
 The program is now an installable Python package. Options and config files don't change.
 
-The project is published under the MIT License. The code that had come from the earlier project Ircama/PT-P300BT,
-which has no license, was rewritten from specifications of its behaviour; see `THIRD_PARTY_NOTICES.md`.
+The project is published under the European Union Public Licence 1.2 (EUPL-1.2), the license of the earlier project
+Ircama/PT-P300BT since 2026-12-24. The code that had come from that project was rewritten from specifications of its
+behaviour while it had no license; see `THIRD_PARTY_NOTICES.md`.
 
 Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI, also after the rewrite (2026-12-21, 6 mm tape: multi-line text, bold markup, waiting for the label to finish). The PT-P950NW was not available: its network path is unchanged and checked against a simulated printer.
 
 ### License
-- **MIT License** (`LICENSE`). `THIRD_PARTY_NOTICES.md` records the origin and terms of the protocol code (CC0 and
+- **EUPL-1.2** (`LICENSE`). `THIRD_PARTY_NOTICES.md` records the origin and terms of the protocol code (CC0 and
   public domain) and of the bundled font.
 - **Rewritten:** the command-line parser and its help texts, the text and image rendering, the printer job steps, the
   tape length report, `ptstatus`, the PyInstaller spec, the release and CodeQL workflows and the README passages taken

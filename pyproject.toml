@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "brother-printlabel"
 description = "Print labels on Brother P-touch printers from the command line or a small GUI"
 readme = "README.md"
-license = "MIT"
+license = "EUPL-1.2"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/printlabel/data/OFL.txt"]
 requires-python = ">=3.10"
 dynamic = ["version"]

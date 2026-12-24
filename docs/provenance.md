@@ -1,8 +1,11 @@
 # Provenance check
 
-This program grew out of a fork of [Ircama/PT-P300BT](https://github.com/Ircama/PT-P300BT), which has no license. Before
-the first public release (2.0.0) the code was checked for anything left from that project. This page records how, and
-what was found.
+This program grew out of a fork of [Ircama/PT-P300BT](https://github.com/Ircama/PT-P300BT), which had no license at the
+time. Before the first public release (2.0.0) the code was checked for anything left from that project. This page
+records how, and what was found.
+
+On 2026-12-24 that project was put under the EUPL-1.2, and this project took the same license. The check below is
+from 2026-12-21 and is kept as a record; the license no longer depends on its result.
 
 ## Method
 
@@ -11,7 +14,7 @@ included, whitespace normalised) was compared with:
 
 - the gists the protocol code comes from: stecman (CC0), dogtopus (public domain), vsigler, and Ircama's own gist,
   each over its whole revision history;
-- Ircama/PT-P300BT at the commit this project forked from (27bb7bc, February 2026) and at its latest commit
+- Ircama/PT-P300BT at the commit this project forked from (27bb7bc, February 2026) and at its latest commit at the time
   (96d3cf4, September 2026), with `git blame` naming the author of each upstream line;
 - exact matches first, then near matches (similarity of 0.88 or more for lines of 30 characters or more).
 

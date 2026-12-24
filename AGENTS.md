@@ -3,8 +3,10 @@
 Python package `printlabel` (under `src/`) with a CLI, a Tkinter GUI and PowerShell/bash wrappers for Brother
 P-touch printers. Tested hardware: PT-P300BT over Bluetooth serial, tested on 2.0; PT-P950NW over TCP port 9100, last
 printed in April 2026 and only simulated since. Don't change the network print path without such a printer to test on.
-MIT License. It grew out of a fork of Ircama/PT-P300BT, which has no license; the code that came from it was
-rewritten for 2.0.0 (see `THIRD_PARTY_NOTICES.md`), and none may come back. Don't port changes from that project or other unlicensed sources.
+EUPL-1.2. It grew out of a fork of Ircama/PT-P300BT, which is under the EUPL-1.2 since 2026-12-24; the code that came
+from it was rewritten for 2.0.0 while it had no license (see `THIRD_PARTY_NOTICES.md`). Code from that project may be
+ported only if the user asks, with its origin recorded in `THIRD_PARTY_NOTICES.md`. Don't port from unlicensed sources,
+and don't change the license back: MIT is not among the EUPL's compatible licenses.
 
 ## Git
 - Upstream is Ircama/PT-P300BT; don't push there.
