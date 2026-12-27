@@ -32,7 +32,7 @@ jobs:
       - name: Install with setup.sh and uninstall again (Linux)
         if: runner.os == 'Linux'
         run: bash tests/setup_sh_roundtrip.sh
-      # -Pair re-launches print-label.ps1 under Windows PowerShell 5.1.
+      # print-label.ps1 has to run under Windows PowerShell 5.1 as well.
       - name: Check print-label.ps1 parses under Windows PowerShell 5.1
         if: runner.os == 'Windows'
         shell: powershell

@@ -22,8 +22,8 @@ and don't change the license back: MIT is not among the EUPL's compatible licens
 - After pushing, check the run: `gh run list -R PhilippCHBE/brother-printlabel --workflow tests.yml -L 1`.
 
 ## Things that break easily
-- `print-label.ps1` must parse under Windows PowerShell 5.1 and stay UTF-8 with BOM, because `-Pair` re-launches it
-  under `powershell.exe` for WinRT pairing. Avoid PS7-only syntax (`? :`, `?.`, `??`). Parse check:
+- `print-label.ps1` must parse under Windows PowerShell 5.1 and stay UTF-8 with BOM, because users
+  without PowerShell 7 run it there. Avoid PS7-only syntax (`? :`, `?.`, `??`). Parse check:
   `powershell.exe -NoProfile -Command "$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path print-label.ps1).Path,[ref]$null,[ref]$e); $e.Count"`
 - `printlabel-gui` ignores command-line arguments; any invocation opens a window. Check it by importing it or
   driving it from a script.

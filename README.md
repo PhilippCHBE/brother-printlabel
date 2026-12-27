@@ -660,7 +660,7 @@ so it can be replaced as a unit.
 
 ## PowerShell wrapper: print-label.ps1
 
-`print-label.ps1` is a Windows PowerShell script that wraps `printlabel` with automatic Bluetooth COM-port discovery, WinRT pairing, and colored console output. Font resolution, rendering, previews, status queries, and copies are delegated to `printlabel`, so a label printed through the wrapper is identical to one printed by the CLI.
+`print-label.ps1` is a Windows PowerShell script that wraps `printlabel` with automatic Bluetooth COM-port discovery and colored console output. Font resolution, rendering, previews, status queries, and copies are delegated to `printlabel`, so a label printed through the wrapper is identical to one printed by the CLI.
 
 It covers the Bluetooth/serial workflow only: it exposes the switches listed below and passes nothing else through, so **network printing (`--host`), `--model` and the wider tape widths are CLI-only**. `-TapeWidth` accepts the PT-P300BT widths 4, 6, 9 and 12 mm. For a PT-P950NW, call `printlabel` (or `print-label.sh`) directly.
 
@@ -680,7 +680,7 @@ It covers the Bluetooth/serial workflow only: it exposes the switches listed bel
 .\print-label.ps1 "Clone tape" -TapeWidth 12 -ThirdPartyTape   # cassette without ID resistor
 .\print-label.ps1 -Status                          # query printer / cassette info
 .\print-label.ps1 -Gui                             # launch the graphical interface
-.\print-label.ps1 -Pair                            # open Bluetooth pairing guide
+.\print-label.ps1 -Pair                            # show how to pair, open the Bluetooth settings
 .\print-label.ps1 -Version                         # show script version
 ```
 
@@ -786,7 +786,8 @@ Windows reaches the printer through an outgoing Bluetooth serial port. To set on
 4. Pick it, keep the *Serial* service, and note the COM port Windows assigns before closing both dialogs with *OK*.
 5. Complete the pairing if Windows asks for it.
 
-`printlabel --pair` prints a short version of these steps. Once the port exists, `printlabel` finds it on its own by the printer's Bluetooth address, so naming it is optional.
+`printlabel --pair` prints a short version of these steps, and
+`.\print-label.ps1 -Pair` opens the Bluetooth settings as well. Once the port exists, `printlabel` finds it on its own by the printer's Bluetooth address, so naming it is optional.
 
 ### Windows shows the printer as disconnected
 

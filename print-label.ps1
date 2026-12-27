@@ -1,12 +1,11 @@
 ﻿# Thin PowerShell wrapper around printlabel for the Brother PT-P300BT.
-# Adds what Python cannot do on its own: WinRT Bluetooth pairing, PnP device
-# reset, COM-port discovery by MAC, and colored console output. Everything
-# else (font resolution, rendering, preview, status, copies) is delegated.
+# Adds what Python cannot do on its own: PnP device reset, COM-port
+# discovery by MAC, and colored console output. Everything else (font resolution, rendering, preview, status, copies) is delegated.
 
 param(
     [Parameter(Position=0)]
     [string]$MyInput,              # Text to print (positional, optional: .\print-label.ps1 "text")
-    [switch]$Pair,                 # Pair via Bluetooth instead of printing
+    [switch]$Pair,                 # Show how to pair and open the Bluetooth settings
     [string]$Font      = "calibri.ttf",  # Font file name or friendly name (e.g. "Arial Bold")
     [int]$FontScale    = 50,       # Font scale % passed to printlabel (default: 50)
     [switch]$Feed,                 # Eject tape after printing (default: no-feed/chaining mode)
@@ -108,7 +107,7 @@ if (-not $Pair -and -not $MyInput -and -not $Status -and -not $Feed -and -not $Q
     Write-Host "  .\print-label.ps1 -Status                                 # query cassette/printer status"
     Write-Host "  .\print-label.ps1 [text] -TapeWidth 12 -ThirdPartyTape    # tape the printer cannot identify"
     Write-Host "  .\print-label.ps1 -Gui                                    # launch the graphical interface"
-    Write-Host "  .\print-label.ps1 -Pair                                   # pair via Bluetooth"
+    Write-Host "  .\print-label.ps1 -Pair                                   # show how to pair, open the Bluetooth settings"
     Write-Host "  .\print-label.ps1 -Version                                # show version"
     exit 1
 }
@@ -152,74 +151,6 @@ function Show-RepairHelp($device) {
     Write-Host ""
 }
 
-# ── Helper: pair via WinRT Bluetooth API ───────────────────────────────────────
-function Invoke-BluetoothPair {
-    # WinRT type loading requires Windows PowerShell 5.1 – re-launch automatically in PS 7+
-    if ($PSVersionTable.PSVersion.Major -ge 7) {
-        Write-Host "  PS 7 detected – re-launching pair via Windows PowerShell 5.1..." -ForegroundColor Cyan
-        powershell.exe -NoProfile -File "$PSScriptRoot\print-label.ps1" -Pair
-        return ($LASTEXITCODE -eq 0)
-    }
-
-    # Load WinRT types (PS 5.1 syntax, hidden from PS7 parser via Invoke-Expression)
-    try {
-        Invoke-Expression '$null = [Windows.Devices.Bluetooth.BluetoothDevice, Windows.Devices.Bluetooth, ContentType = WindowsRuntime]'
-        Invoke-Expression '$null = [Windows.Devices.Enumeration.DeviceInformation, Windows.Devices.Enumeration, ContentType = WindowsRuntime]'
-        Invoke-Expression '$null = [Windows.Devices.Enumeration.DevicePairingKinds, Windows.Devices.Enumeration, ContentType = WindowsRuntime]'
-        Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
-    } catch {
-        Write-Host "  [ERROR] Could not load WinRT types: $_" -ForegroundColor Red
-        Write-Host "  Try pairing via Settings > Bluetooth & devices instead." -ForegroundColor Yellow
-        return $false
-    }
-
-    # Await helper for WinRT IAsyncOperation<T>
-    $asTaskGeneric = ([System.WindowsRuntime.AsyncInfo].GetMethods() |
-        Where-Object { $_.Name -eq 'Run' -and $_.GetParameters().Count -eq 1 })[0]
-    function WaitFor($winRtTask, $type) {
-        $task = $asTaskGeneric.MakeGenericMethod($type).Invoke($null, @($winRtTask))
-        $task.Wait(-1) | Out-Null
-        return $task.Result
-    }
-
-    Write-Host "`n========== BLUETOOTH PAIRING =========" -ForegroundColor Cyan
-    Write-Host "  Make sure the printer is ON and in pairing mode"
-    Write-Host "  (hold the BT button until the LED blinks)."
-    Write-Host ""
-
-    $selector = [Windows.Devices.Bluetooth.BluetoothDevice]::GetDeviceSelectorFromPairingState($false)
-    Write-Host "  Scanning for unpaired devices..." -ForegroundColor Cyan
-    $found = WaitFor ([Windows.Devices.Enumeration.DeviceInformation]::FindAllAsync($selector)) `
-                     ([Windows.Devices.Enumeration.DeviceInformationCollection])
-
-    $target = $found | Where-Object { $_.Name -like "*$deviceName*" } | Select-Object -First 1
-
-    if (-not $target) {
-        Write-Host "  [NOT FOUND] No unpaired $deviceName found nearby." -ForegroundColor Red
-        Write-Host "  Check that the printer is on and in pairing mode." -ForegroundColor Yellow
-        return $false
-    }
-
-    Write-Host "  [FOUND]  $($target.Name) – pairing..." -ForegroundColor Green
-
-    $btDevice = WaitFor ([Windows.Devices.Bluetooth.BluetoothDevice]::FromIdAsync($target.Id)) `
-                        ([Windows.Devices.Bluetooth.BluetoothDevice])
-
-    $pairResult = WaitFor ($btDevice.DeviceInformation.Pairing.PairAsync(
-                      [Windows.Devices.Enumeration.DevicePairingKinds]::ConfirmOnly)) `
-                          ([Windows.Devices.Enumeration.DevicePairingResult])
-
-    if ($pairResult.Status -in 'Paired', 'AlreadyPaired') {
-        Write-Host "  [SUCCESS] Status: $($pairResult.Status)" -ForegroundColor Green
-        Write-Host "  Waiting for Windows to install the COM port..." -ForegroundColor Cyan
-        Start-Sleep -Seconds 6
-        return $true
-    } else {
-        Write-Host "  [FAILED]  Status: $($pairResult.Status)" -ForegroundColor Red
-        return $false
-    }
-}
-
 # ── Helper: run printlabel in $printDir ─────────────────────────────────────
 function Invoke-PrintLabelPy([string[]]$ArgumentList) {
     Push-Location $printDir
@@ -230,15 +161,17 @@ function Invoke-PrintLabelPy([string[]]$ArgumentList) {
     }
 }
 
-# ── If -Pair flag given, pair and exit ─────────────────────────────────────────
+# ── If -Pair flag given, explain, open the settings and exit ───────────────────
 if ($Pair) {
-    $ok = Invoke-BluetoothPair
-    if ($ok) {
-        Write-Host "`n  Run '.\print-label.ps1 <text>' to print a label.`n" -ForegroundColor Green
-    } else {
-        Show-PairingHelp
+    Show-PairingHelp
+    try {
+        Start-Process "ms-settings:bluetooth" -ErrorAction Stop
+        Write-Host "  The Bluetooth settings are open. Click 'Add device' there, then go on with step 4.`n" -ForegroundColor Green
+        exit 0
+    } catch {
+        Write-Host "  [ERROR] Could not open the Bluetooth settings: $_" -ForegroundColor Red
+        exit 1
     }
-    if ($ok) { exit 0 } else { exit 1 }
 }
 
 # ── Preflight: Python + printlabel ──────────────────────────────────────────

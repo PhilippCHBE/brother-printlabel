@@ -73,6 +73,8 @@ The Windows installer was built by the release workflow, which installs it, runs
 - The `old/` scripts, and the release step that deleted all but the newest GitHub release.
 
 ### Fixed
+- **`print-label.ps1 -Pair` failed with an error** and then said no printer was found. It now lists the steps and opens
+  the Windows Bluetooth settings; Windows does the pairing.
 - **Emoji were missing with a config file from `--write-config`**, which names the emoji font without a path, and for
   history entries whose stored path no longer exists. Both now use the font installed with the program.
 - **Bluetooth printing waits for the printer to finish** (up to 60 s) before it resets the printer and closes the port; the reply to the print command only meant that printing had started. A fault during the job now ends with an error message and exit code 1, and a failed label is not added to the history. If the printer stays silent, a notice says the label may still be coming out. `--ignore-media-error` also covers the media error a third-party cassette keeps reporting during the job. Network printing is unchanged. The idea comes from a change by Bartosz Fenski to the earlier project.

@@ -670,7 +670,7 @@ bleibt beisammen, damit er sich als Ganzes ersetzen lässt.
 
 ## PowerShell-Wrapper: print-label.ps1
 
-`print-label.ps1` ist ein Windows-PowerShell-Skript, das `printlabel` um die automatische Suche nach dem Bluetooth-COM-Port, die Kopplung über WinRT und farbige Konsolenausgabe ergänzt. Schriftsuche, Darstellung, Vorschauen, Statusabfragen und Kopien übernimmt `printlabel`; ein über den Wrapper gedrucktes Etikett ist deshalb identisch mit einem, das die Kommandozeile druckt.
+`print-label.ps1` ist ein Windows-PowerShell-Skript, das `printlabel` um die automatische Suche nach dem Bluetooth-COM-Port und farbige Konsolenausgabe ergänzt. Schriftsuche, Darstellung, Vorschauen, Statusabfragen und Kopien übernimmt `printlabel`; ein über den Wrapper gedrucktes Etikett ist deshalb identisch mit einem, das die Kommandozeile druckt.
 
 Er deckt nur den Weg über Bluetooth/seriell ab: Er bietet die unten aufgeführten Schalter und reicht sonst nichts weiter. **Netzwerkdruck (`--host`), `--model` und die breiteren Bänder gibt es also nur auf der Kommandozeile.** `-TapeWidth` akzeptiert die Breiten des PT-P300BT: 4, 6, 9 und 12 mm. Für einen PT-P950NW rufst du `printlabel` (oder `print-label.sh`) direkt auf.
 
@@ -690,7 +690,7 @@ Er deckt nur den Weg über Bluetooth/seriell ab: Er bietet die unten aufgeführt
 .\print-label.ps1 "Clone tape" -TapeWidth 12 -ThirdPartyTape   # Kassette ohne Kennwiderstand
 .\print-label.ps1 -Status                          # Drucker und Kassette abfragen
 .\print-label.ps1 -Gui                             # grafische Oberfläche starten
-.\print-label.ps1 -Pair                            # Anleitung zur Bluetooth-Kopplung öffnen
+.\print-label.ps1 -Pair                            # Kopplung erklären, Bluetooth-Einstellungen öffnen
 .\print-label.ps1 -Version                         # Skriptversion anzeigen
 ```
 
@@ -798,7 +798,7 @@ Windows erreicht den Drucker über einen ausgehenden seriellen Bluetooth-Port. S
    *OK* schliesst.
 5. Schliess die Kopplung ab, falls Windows danach fragt.
 
-`printlabel --pair` gibt eine Kurzfassung dieser Schritte aus.
+`printlabel --pair` gibt eine Kurzfassung dieser Schritte aus, und `.\print-label.ps1 -Pair` öffnet zusätzlich die Bluetooth-Einstellungen.
 Sobald der Port besteht, findet `printlabel` ihn selbst über die Bluetooth-Adresse des Druckers; du musst ihn also nicht
 angeben.
 
