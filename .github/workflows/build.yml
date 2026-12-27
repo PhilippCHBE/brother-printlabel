@@ -80,6 +80,8 @@ jobs:
           Start-Sleep -Seconds 8
           $mutex = $null
           $held = [System.Threading.Mutex]::TryOpenExisting("brother-printlabel-gui", [ref]$mutex)
+          # This handle would keep the mutex alive and make the uninstaller refuse.
+          if ($held) { $mutex.Dispose() }
           Stop-Process -Id $window.Id -Force
           Start-Sleep -Seconds 2
           if (-not $held) { throw "the running window does not hold the installer's mutex" }
