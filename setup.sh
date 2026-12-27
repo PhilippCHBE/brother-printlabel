@@ -17,6 +17,8 @@
 #   ./setup.sh --uninstall [DIR]   # remove the install again
 
 set -euo pipefail
+# "python -m" would otherwise look for modules in the working folder first.
+export PYTHONSAFEPATH=1
 
 src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 if [ "${1:-}" = "--uninstall" ]; then

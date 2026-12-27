@@ -51,6 +51,7 @@ A font set in the [configuration file](#configuration-file) makes `--font` unnec
 ### Text
 - **Any font**: give a font file (`.ttf`, `.otf`) or a family name such as `Calibri Bold`
 - **Size found for you**: the text is made as large as the tape allows; `--font-scale` shrinks or enlarges it from there, `--fixed-font-size` switches the search off
+- **Text with a leading hyphen**: put `--` before it, as in `printlabel --preview -- "-5°C"`, and all options before the `--`; the window does it by itself
 - **Several lines**: `\n` in the text starts a new line; `--line-spacing` sets the distance and `--align` puts the lines left, centred or right
 - **Unicode and emoji**: UTF-8 text as typed, `\uXXXX` escapes with `-u`, and emoji drawn with the bundled Noto Emoji font
 - **Appearance**: text colour, an outline (`--stroke-width`, `--stroke-fill`), and `**bold**` for parts of a line
@@ -510,7 +511,7 @@ printlabel -s --preview --stroke-width 1 --fill-color white --stroke-fill black 
 
 ## Installation
 
-Python 3.10 or newer. Windows and Linux are tested.
+Python 3.11 or newer. Windows and Linux are tested.
 
 ### Windows installer
 
@@ -604,6 +605,7 @@ python -m pytest tests/
 - `tests/test_emoji_font.py`: the bundled emoji font is found whatever the config or the history names.
 - `tests/test_gui_smoke.py`: the window opens with all its parts, in both themes and languages, and shrinks on a low screen.
 - `tests/test_gui_i18n.py`: every text of the window has a German translation.
+- `tests/test_safe_start.py`: no code from the working folder is run, and label text is never taken for an option.
 - `tests/test_packaging_readme.py`: the README has no relative links, so it also works outside GitHub.
 - `tests/setup_sh_roundtrip.sh`: installs and uninstalls with `setup.sh` in a temporary folder; run it with `bash`.
 

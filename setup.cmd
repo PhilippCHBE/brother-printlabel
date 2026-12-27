@@ -8,6 +8,10 @@ rem Usage:
 rem   setup.cmd                     install to %USERPROFILE%\PT-P300BT + shortcut
 rem   setup.cmd C:\some\dir         install to a custom directory (no shortcut)
 setlocal
+rem Python and cmd would otherwise look for modules and programs in the
+rem working folder first.
+set "PYTHONSAFEPATH=1"
+set "NoDefaultCurrentDirectoryInExePath=1"
 set "SRC=%~dp0"
 set "DEST=%USERPROFILE%\PT-P300BT"
 set "SHORTCUT=1"

@@ -52,6 +52,7 @@ Mit einer Schrift in der [Konfigurationsdatei](#konfigurationsdatei) kannst du `
 ### Text
 - **Beliebige Schrift**: Gib eine Schriftdatei (`.ttf`, `.otf`) oder einen Schriftnamen wie `Calibri Bold` an
 - **Automatische Grösse**: Der Text wird so gross, wie es das Band zulässt; `--font-scale` verkleinert oder vergrössert ihn von dort aus, `--fixed-font-size` schaltet die Suche ab
+- **Text mit Bindestrich am Anfang**: setze `--` davor, z. B. `printlabel --preview -- "-5°C"`, und alle Optionen vor das `--`; das Fenster macht das von selbst
 - **Mehrere Zeilen**: `\n` im Text beginnt eine neue Zeile; `--line-spacing` legt den Abstand fest und `--align` richtet die Zeilen links, zentriert oder rechts aus
 - **Unicode und Emoji**: UTF-8-Text wie eingegeben, `\uXXXX`-Escapes mit `-u` und Emoji aus der mitgelieferten Schrift Noto Emoji
 - **Aussehen**: Textfarbe, Umrandung (`--stroke-width`, `--stroke-fill`) und `**bold**` für fette Teile einer Zeile
@@ -515,7 +516,7 @@ printlabel -s --preview --stroke-width 1 --fill-color white --stroke-fill black 
 
 ## Installation
 
-Python 3.10 oder neuer. Windows und Linux sind getestet.
+Python 3.11 oder neuer. Windows und Linux sind getestet.
 
 ### Windows-Installationsprogramm
 
@@ -614,6 +615,7 @@ python -m pytest tests/
 - `tests/test_emoji_font.py`: Die mitgelieferte Emoji-Schrift wird gefunden, egal was Konfiguration oder Verlauf nennen.
 - `tests/test_gui_smoke.py`: Das Fenster öffnet sich mit allen Teilen, in beiden Designs und Sprachen, und schrumpft auf einem niedrigen Bildschirm.
 - `tests/test_gui_i18n.py`: Jeder Text des Fensters hat eine deutsche Übersetzung.
+- `tests/test_safe_start.py`: Es läuft kein Code aus dem Arbeitsordner, und Etikettentext gilt nie als Option.
 - `tests/test_packaging_readme.py`: Das englische README hat keine relativen Links und taugt so auch ausserhalb von GitHub.
 - `tests/setup_sh_roundtrip.sh`: installiert und deinstalliert mit `setup.sh` in einem temporären Ordner; Aufruf mit `bash`.
 

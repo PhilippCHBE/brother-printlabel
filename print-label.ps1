@@ -44,6 +44,7 @@ function Find-Python {
     return $null
 }
 $python = Find-Python
+# Python is started with -P: it would otherwise look for modules in the working folder first.
 # In a source checkout the package runs from src without being installed.
 $srcDir = Join-Path $printDir "src"
 if (Test-Path $srcDir) { $env:PYTHONPATH = $srcDir }
@@ -74,7 +75,7 @@ if ($Gui) {
     }
     $pythonw = Join-Path (Split-Path $python) "pythonw.exe"
     $launcher = if (Test-Path $pythonw) { $pythonw } else { $python }
-    Start-Process $launcher -ArgumentList "-m printlabel.gui" -WorkingDirectory $printDir
+    Start-Process $launcher -ArgumentList "-P -m printlabel.gui" -WorkingDirectory $printDir
     Write-Host "Launched label printer GUI." -ForegroundColor Cyan
     exit 0
 }
@@ -83,7 +84,7 @@ if ($Gui) {
 if ($Version) {
     Write-Host "print-label.ps1  v$scriptVersion" -ForegroundColor Cyan
     if ($python) {
-        & $python -m printlabel --version 2>$null | ForEach-Object { Write-Host $_ -ForegroundColor Cyan }
+        & $python -P -m printlabel --version 2>$null | ForEach-Object { Write-Host $_ -ForegroundColor Cyan }
     }
     exit 0
 }
@@ -156,7 +157,7 @@ function Show-RepairHelp($device) {
 function Invoke-PrintLabelPy([string[]]$ArgumentList) {
     Push-Location $printDir
     try {
-        return & $python -m printlabel @ArgumentList 2>&1
+        return & $python -P -m printlabel @ArgumentList 2>&1
     } finally {
         Pop-Location
     }
@@ -189,7 +190,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "  [OK] $pyVersion" -ForegroundColor Green
 
-& $python -c "import printlabel" 2>$null
+& $python -P -c "import printlabel" 2>$null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "  [ERROR] The printlabel package is not installed for $python. Run setup.cmd." -ForegroundColor Red
     exit 1
@@ -212,7 +213,7 @@ if ($Preview -or $PreviewFonts) {
     if ($repeatArg -gt 1) { $previewArgs.AddRange([string[]]@('--repeat', "$repeatArg")) }
     if ($QR)              { $previewArgs.AddRange([string[]]@('--qr', $QR)) }
     if ($Barcode)         { $previewArgs.AddRange([string[]]@('--barcode', $Barcode)) }
-    if ($MyInput)         { $previewArgs.Add($MyInput) }
+    if ($MyInput)         { $previewArgs.AddRange([string[]]@('--', $MyInput)) }  # after --, a leading hyphen is text
     Invoke-PrintLabelPy $previewArgs | ForEach-Object { Write-Host "  $_" }
     Write-Host "======================================`n" -ForegroundColor Cyan
     exit 0
@@ -393,7 +394,7 @@ if ($Barcode)         { $printArgs.AddRange([string[]]@('--barcode', $Barcode)) 
 if ($TapeWidth -gt 0)  { $printArgs.AddRange([string[]]@('--tape-width', "$TapeWidth")) }
 if ($ThirdPartyTape)   { $printArgs.Add('--ignore-media-error') }
 if ($Align -ne "left") { $printArgs.AddRange([string[]]@('--align', $Align)) }
-if ($MyInput)         { $printArgs.Add($MyInput) }
+if ($MyInput)         { $printArgs.AddRange([string[]]@('--', $MyInput)) }
 
 $result       = Invoke-PrintLabelPy $printArgs
 $errorMessage = $result | Out-String

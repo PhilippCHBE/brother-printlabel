@@ -3,7 +3,6 @@ import contextlib
 import json
 import sys
 import tempfile
-from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -114,7 +113,6 @@ def run_preview_fonts(p, args):
     font_scale = args.font_scale if args.font_scale is not None else 50
     tape_width = args.tape_width if args.tape_width is not None else 12
     geometry = offline_geometry(p, args, tape_width)
-    temp_dir = Path(tempfile.gettempdir())
     images = []
 
     print("=> Rendering font preview...")
@@ -174,8 +172,12 @@ def run_preview_fonts(p, args):
             draw.text((cx + (cell_w - name_w) // 2, cy + pad // 2 + 2), name, fill=(20, 20, 20), font=label_font)
             combined.paste(img, (cx + (cell_w - img.width) // 2, cy + name_h + pad // 2))
 
-    out = temp_dir / "fontpreview_combined.png"
-    combined.save(out)
+    # A new name each time: in a temp folder shared with other users, a fixed one
+    # could be a link that somebody else has put there.
+    with tempfile.NamedTemporaryFile(
+            prefix="printlabel-fonts-", suffix=".png", delete=False) as fh:
+        combined.save(fh, "PNG")
+        out = fh.name
     print(f'=> Saved combined font preview to "{out}".')
     try:
         combined.show()

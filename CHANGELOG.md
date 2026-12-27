@@ -53,7 +53,7 @@ The Windows installer was built by the release workflow, which installs it, runs
 - **Labels are fed out by default** in the window and with a config file from `--write-config`, as on the plain command
   line. Existing config files keep their setting. If feeding is off, `printlabel` says after printing that the label is
   still in the printer.
-- Python 3.10 or newer is required.
+- Python 3.11 and Pillow 13 or newer are required; older Pillow versions have known security holes in reading images.
 - `printlabel --help` groups the options by topic and has new help texts.
 - While the image data is sent, a plain ASCII progress bar replaces the old digit display.
 - The project is named `brother-printlabel`; the setup scripts remove the old
@@ -61,6 +61,13 @@ The Windows installer was built by the release workflow, which installs it, runs
 - The release workflow attaches the Windows executable as well as the zip, and stops when the tag doesn't match the
   version in the package.
 - The Noto Emoji font is installed with the package, together with its license (`THIRD_PARTY_NOTICES.md`).
+
+### Security
+- The wrappers and the window no longer run Python files from the folder they are started in, such as a foreign
+  `serial.py` among the downloads. On Windows the program no longer starts `fc-match.exe` or `pdftoppm.exe` from there.
+- A PDF given to `--merge` is no longer written to the temp folder, and `--preview-fonts` uses a new file name each
+  time. The fixed names could be misused on a computer shared with other users.
+- The workflows name the exact commit of every action they use.
 
 ### Documentation
 - The README explains the new installation, waiting for a label to finish, and the tested hardware.
@@ -77,6 +84,8 @@ The Windows installer was built by the release workflow, which installs it, runs
 - The `old/` scripts, and the release step that deleted all but the newest GitHub release.
 
 ### Fixed
+- Text that starts with a hyphen, such as `-5°C`, was taken for an option. The window and the wrappers now handle it; on
+  the command line put `--` before the text.
 - **`print-label.ps1 -Pair` failed with an error** and then said no printer was found. It now lists the steps and opens
   the Windows Bluetooth settings; Windows does the pairing.
 - **Emoji were missing with a config file from `--write-config`**, which names the emoji font without a path, and for

@@ -1,5 +1,4 @@
 """Turning the parsed options into the label image."""
-import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
@@ -131,10 +130,10 @@ def load_merge_image(path, resize, white_level=240, band_height=64):
     if there is nothing to crop to.
     """
     if Path(path).suffix.lower() == ".pdf":
-        path = render_pdf_first_page(Path(path))
-
-    with Image.open(path) as opened:
-        rgba = opened.convert("RGBA")
+        rgba = render_pdf_first_page(path).convert("RGBA")
+    else:
+        with Image.open(path) as opened:
+            rgba = opened.convert("RGBA")
     flattened = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
     flattened.paste(rgba, (0, 0), rgba)
     grey = flattened.convert("L")
@@ -154,7 +153,7 @@ def load_merge_image(path, resize, white_level=240, band_height=64):
 
 
 def render_pdf_first_page(path):
-    """Save page 1 of a PDF as a PNG in the temp folder and return its path."""
+    """Return page 1 of a PDF as an image."""
     try:
         from pdf2image import convert_from_path
     except ModuleNotFoundError as e:
@@ -162,10 +161,7 @@ def render_pdf_first_page(path):
             'Merging a PDF needs the "pdf2image" package and poppler. '
             'Install it with: pip install pdf2image'
         ) from e
-    page = convert_from_path(str(path), dpi=300, first_page=1, last_page=1)[0]
-    png_path = Path(tempfile.gettempdir()) / f"{path.stem}-page1.png"
-    page.save(png_path, "PNG")
-    return png_path
+    return convert_from_path(str(path), dpi=300, first_page=1, last_page=1)[0]
 
 
 def dots(mm, geometry):

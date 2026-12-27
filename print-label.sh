@@ -27,6 +27,7 @@
 #   ./print-label.sh "text" --tape-width 12 --ignore-media-error
 #                                              # third-party tape the printer
 #                                              # cannot identify
+#   ./print-label.sh -- "--text"               # text that looks like an option
 # Any option not listed above is passed through to printlabel unchanged.
 
 set -euo pipefail
@@ -49,6 +50,9 @@ else
     echo "ERROR: Python not found. Install Python 3 and ensure it is on PATH." >&2
     exit 1
 fi
+
+# "python -m" would otherwise look for modules in the working folder first.
+export PYTHONSAFEPATH=1
 
 # In a source checkout the package runs from src without being installed.
 if [ -d "$script_dir/src" ]; then
@@ -99,6 +103,9 @@ while [ $# -gt 0 ]; do
         --fill-color|--stroke-fill|--stroke-width|--white-level|--threshold|\
         --h-padding|--v-shift|--write-config)
                             need_value "$@"; passthrough+=("$1" "$2"); shift 2 ;;
+        # Everything after -- is label text, also when it starts with a hyphen.
+        --)                 shift
+                            while [ $# -gt 0 ]; do text="${text:+$text }$1"; shift; done ;;
         --*|-[a-zA-Z]) passthrough+=("$1"); shift ;;
         *)  if [ -z "$text" ]; then text=$1; else text="$text $1"; fi; shift ;;
     esac
@@ -124,6 +131,6 @@ else
 fi
 [ "$copies" -gt 1 ] && cmd+=(--copies "$copies")
 [ ${#passthrough[@]} -gt 0 ] && cmd+=("${passthrough[@]}")
-[ -n "$text" ] && cmd+=("$text")
+[ -n "$text" ] && cmd+=(-- "$text")
 
 exec "${cmd[@]}"

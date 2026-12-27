@@ -29,8 +29,9 @@ and don't change the license back: MIT is not among the EUPL's compatible licens
   driving it from a script.
 - With a printer connected, its status decides the model and tape; `--model` and the config only count offline. A
   history entry or config can name another model than the one that printed.
-- `python -m` looks in the working folder first, so a leftover `printlabel.py` there shadows the package. The installers
-  remove those files.
+- `python -m` and `python -c` look in the working folder first, so a foreign `serial.py` there would run. Start Python with
+  `-P` or `PYTHONSAFEPATH=1` (the wrappers and `jobs.py` do), not `-I`, which drops the `PYTHONPATH` of a source checkout.
+- Label text goes last on the command line, after `--`; anything added behind it becomes text.
 - Render experiments need `--preview`. Without it `printlabel` opens the printer port, and `-n` still sends the job.
 - `src/printlabel/printer/protocol/` is derived from two public-domain gists (see `THIRD_PARTY_NOTICES.md`). Keep it behind
   its current interface so it can be replaced as a unit, and don't restructure it.

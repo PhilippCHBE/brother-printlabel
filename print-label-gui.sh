@@ -20,6 +20,9 @@ else
     exit 1
 fi
 
+# "python -m" would otherwise look for modules in the working folder first.
+export PYTHONSAFEPATH=1
+
 if ! "$python" -c "import tkinter" >/dev/null 2>&1; then
     echo "ERROR: Tkinter is not available. On Debian/Ubuntu: sudo apt install python3-tk" >&2
     exit 1

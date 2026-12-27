@@ -18,7 +18,8 @@ def cli_command():
     """
     if getattr(sys, "frozen", False):
         return [str(Path(sys.executable).with_name("printlabel.exe"))]
-    return [sys.executable, "-m", "printlabel"]
+    # -P: "-m" would otherwise look for modules in the working folder first.
+    return [sys.executable, "-P", "-m", "printlabel"]
 
 
 CLI_COMMAND = cli_command()
@@ -299,7 +300,7 @@ class JobsMixin:
         if connection is None:
             self.log(tr("Enter the printer's IP address first."))
             return
-        argv = ["--print"] + self.build_render_argv() + connection
+        argv = ["--print"] + connection
         # Pass the feed choice explicitly: merely omitting --no-feed lets a
         # config file with "no_feed": true override the checkbox.
         argv.append("--feed" if self.feed_var.get() else "--no-feed")
@@ -308,6 +309,7 @@ class JobsMixin:
         copies = max(1, self._int_var(self.copies_var, 1))
         if copies > 1:
             argv += ["--copies", str(copies)]
+        argv += self.build_render_argv()  # last, because it ends with the text
         title = (tr("Printing ({n} copies)", n=copies) if copies > 1
                  else tr("Printing (1 copy)"))
         self.run_cli(argv, title, on_success=self.after_job)

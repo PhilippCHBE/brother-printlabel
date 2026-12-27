@@ -409,7 +409,10 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, PairingMixin, tk.Tk):
         return [] if not port or port.lower() == "auto" else ["--comport", port]
 
     def build_render_argv(self):
-        """Rendering arguments shared by preview, save, and print."""
+        """Rendering arguments shared by preview, save, and print.
+
+        They end with the label text, so nothing may be added after them.
+        """
         text = self.get_text()
         repeat = max(1, self._int_var(self.repeat_var, 1))
         argv = list(self._fallback_config_argv) + [
@@ -432,7 +435,8 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, PairingMixin, tk.Tk):
         if repeat > 1 and text:
             argv += ["--repeat", str(repeat)]
         if text:
-            argv.append(text)
+            # After "--" a text such as "-5°C" is not taken for an option.
+            argv += ["--", text]
         return argv
 
     # ── Preview ───────────────────────────────────────────────────────────

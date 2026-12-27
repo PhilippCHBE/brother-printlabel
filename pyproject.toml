@@ -8,9 +8,9 @@ description = "Print labels on Brother P-touch printers from the command line or
 readme = "README.md"
 license = "EUPL-1.2"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/printlabel/data/OFL.txt"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dynamic = ["version"]
-dependencies = ["pyserial", "pillow", "packbits"]
+dependencies = ["pyserial", "pillow>=13.0.0", "packbits"]
 keywords = ["brother", "p-touch", "label", "printer", "pt-p300bt", "pt-p950nw"]
 classifiers = [
     "Environment :: Console",

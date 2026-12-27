@@ -2,6 +2,10 @@
 rem Launch the PT-P300BT label printer GUI (double-click friendly).
 rem Prefers pythonw.exe so no console window stays open.
 setlocal
+rem Python and cmd would otherwise look for modules and programs in the
+rem working folder first.
+set "PYTHONSAFEPATH=1"
+set "NoDefaultCurrentDirectoryInExePath=1"
 set "DIR=%~dp0"
 rem In a source checkout the package runs from src without being installed.
 if exist "%DIR%src" set "PYTHONPATH=%DIR%src"

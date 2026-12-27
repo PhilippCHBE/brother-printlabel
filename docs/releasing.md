@@ -11,7 +11,8 @@
 2. Bump `__version__` in `src/printlabel/__init__.py` and `$scriptVersion` in `print-label.ps1`.
 3. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` and update `README.md` and `README.de.md` where behaviour
    changed.
-4. Commit, push, and check the CI run.
+4. Commit, push, and check the CI run. The workflows name every action by commit, so they get no updates by themselves:
+   now and then look for newer versions and change the commit and the version comment, then start `build.yml` by hand.
 5. Tag `vx.y.z` and push the tag. `.github/workflows/build.yml` creates the GitHub release with the Windows executable and the installer.
 
 PyPI is optional and not in use (decided on 2026-12-27): the README installs with `pipx` from GitHub. To start with it,

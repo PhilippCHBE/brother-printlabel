@@ -230,6 +230,25 @@ def test_the_installed_windows_build_runs_the_exe_next_to_the_window(monkeypatch
     assert jobs.cli_command() == [str(tmp_path / "printlabel.exe")]
 
 
+def test_a_print_job_ends_with_the_text(window, monkeypatch):
+    from printlabel.options import parse_args
+
+    jobs_run = []
+    monkeypatch.setattr(window, "run_cli", lambda argv, *_a, **_k: jobs_run.append(argv))
+    monkeypatch.setattr(window, "get_text", lambda: "-5°C")
+    monkeypatch.setattr(window, "connection_argv", lambda: ["--comport", "COM99"])
+    copies = window.copies_var.get()
+    window.copies_var.set(2)
+    try:
+        window.do_print()
+    finally:
+        window.copies_var.set(copies)
+    _parser, args = parse_args(jobs_run[0])
+    assert args.text_to_print == ["-5°C"]
+    assert (args.comport, args.copies) == ("COM99", 2)
+    assert args.feed != args.no_feed
+
+
 def test_jobs_run_the_cli_of_this_package():
     result = subprocess.run(jobs.CLI_COMMAND + ["--version"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
