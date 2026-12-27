@@ -317,7 +317,7 @@ Die Standardwerte werden aus `./printlabel.config.json` gelesen, wenn es diese D
 }
 ```
 
-Die grafische Oberfläche speichert hier zusätzlich `copies`, `repeat`, `fixed_length` und `device_expanded`.
+Die grafische Oberfläche speichert hier zusätzlich `copies`, `repeat`, `fixed_length`, `language` und `device_expanded`.
 
 Ein `host` in der Konfiguration schickt jeden Auftrag über das Netzwerk statt über Bluetooth. Ist die Adresse falsch, bricht
 der Druck mit `getaddrinfo failed` ab; setze `"host": null`, um wieder über Bluetooth zu drucken. Weil `~/.printlabel.json`
@@ -559,6 +559,10 @@ Root-Rechte) und legt `print-label` und `print-label-gui` in `~/.local/bin` ab. 
 ausserdem als *P-touch Label Printer* ins Anwendungsmenü ein (`~/.local/share/applications/printlabel.desktop`, oder unter
 `$XDG_DATA_HOME`, falls gesetzt).
 
+Ein Ordner, den du selbst angibst, muss leer sein oder eine frühere Installation enthalten, und ein Befehl namens
+`print-label`, den das Installationsskript nicht geschrieben hat, wird nicht überschrieben; `setup.sh` bricht in beiden
+Fällen mit einer Meldung ab.
+
 **Deinstallieren.** Führe unter Linux `~/.local/share/pt-p300bt/uninstall.sh` aus oder `./setup.sh --uninstall` aus dem
 heruntergeladenen Ordner (gib den Zielordner dazu an, wenn du in einen anderen installiert hast). Das entfernt die virtuelle
 Umgebung, die Skripte, die beiden Befehle und den Menüeintrag, und nichts, was nicht von der Installation stammt: Andere
@@ -582,7 +586,9 @@ pip install -e ".[all]"
 ### Umstieg von 1.x
 
 Das Programm ist jetzt ein Python-Paket: Aus `python printlabel.py` wird `printlabel`, und aus `python printlabel_gui.py` wird
-`printlabel-gui`. Optionen und Konfigurationsdateien sind unverändert. Führe `setup.cmd` oder `setup.sh` erneut aus, um eine
+`printlabel-gui`. Vier Optionen heissen neu: `--fixed-width` ist jetzt `--fixed-length`, `--text-size` ist
+`--text-length`, `--nocomp` ist `--no-compression`, und `--align center` ersetzt `-H`/`--center-text`. Bestehende
+Konfigurations- und Verlaufsdateien werden weiterhin gelesen. Führe `setup.cmd` oder `setup.sh` erneut aus, um eine
 installierte Kopie zu aktualisieren.
 
 Das Python-Paket heisst jetzt `brother-printlabel`. Die Setup-Skripte entfernen das alte `brother-labelprinter-cli` aus ihrer

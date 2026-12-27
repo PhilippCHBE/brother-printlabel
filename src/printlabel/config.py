@@ -103,6 +103,7 @@ def write_default_config(path):
         "emoji_font": "NotoEmoji-Regular.ttf",
         "align": "left",
         "theme": "light",
+        "language": "en",
         "printers": printers,
     }
     target = Path(path).expanduser()

@@ -67,6 +67,12 @@ class LayoutMixin:
             style.theme_use("clam" if dark else self._native_theme)
         except tk.TclError:
             pass
+        if not dark:
+            # The platform theme has its own window colour (grey on Linux);
+            # the labels and status symbols drawn here have to match it.
+            native_bg = style.lookup("TFrame", "background")
+            if native_bg:
+                palette = dict(palette, bg=native_bg)
         if dark:
             self.configure(background=palette["bg"])
             style.configure(".", background=palette["bg"],

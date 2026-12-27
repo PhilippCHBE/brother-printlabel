@@ -75,4 +75,31 @@ if bash "$repo/setup.sh" --uninstall "$T/not ours" 2>/dev/null; then
 fi
 kept "$T/not ours/file"
 
+echo "== a copy of the source with its own venv is refused"
+mkdir -p "$T/checkout/src" "$T/checkout/venv"
+touch "$T/checkout/venv/pyvenv.cfg" "$T/checkout/print-label.sh" "$T/checkout/pyproject.toml"
+if bash "$repo/setup.sh" --uninstall "$T/checkout" 2>/dev/null; then
+    fail "uninstalled a source checkout"
+fi
+kept "$T/checkout/venv/pyvenv.cfg"
+kept "$T/checkout/print-label.sh"
+
+echo "== installing into a folder with other files is refused"
+mkdir -p "$T/documents"
+echo "mine" > "$T/documents/README.md"
+if PT_BIN_DIR="$T/bin3" bash "$repo/setup.sh" "$T/documents" >/dev/null 2>&1; then
+    fail "installed into a folder that holds other files"
+fi
+[ "$(cat "$T/documents/README.md")" = "mine" ] || fail "README.md of the user was overwritten"
+gone "$T/documents/venv"
+
+echo "== a command of the user with the same name is not overwritten"
+mkdir -p "$T/bin4"
+echo "echo mine" > "$T/bin4/print-label"
+if PT_BIN_DIR="$T/bin4" bash "$repo/setup.sh" "$T/fresh" >/dev/null 2>&1; then
+    fail "overwrote a command of the user"
+fi
+[ "$(cat "$T/bin4/print-label")" = "echo mine" ] || fail "the command of the user was changed"
+gone "$T/fresh/venv"
+
 echo "OK"

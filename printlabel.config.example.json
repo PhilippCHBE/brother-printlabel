@@ -83,6 +83,12 @@
         "without_config": "light",
         "description": "GUI-only colour theme."
       },
+      "language": {
+        "type": "en or de",
+        "default_in_example": "en",
+        "without_config": "en",
+        "description": "GUI-only language of the window. The environment variable PRINTLABEL_LANG overrides it."
+      },
       "copies": {
         "type": "whole number at least 1",
         "default_in_example": 1,
@@ -157,6 +163,7 @@
   "emoji_font": "NotoEmoji-Regular.ttf",
   "align": "left",
   "theme": "light",
+  "language": "en",
   "copies": 1,
   "repeat": 1,
   "fixed_length": null,

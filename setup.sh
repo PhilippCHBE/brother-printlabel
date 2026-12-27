@@ -35,6 +35,23 @@ else
     exit 1
 fi
 
+# Only an empty folder or an earlier install: the uninstaller removes the
+# venv and the copied files again, and must not find anything else to take.
+if [ -d "$install_dir" ] && [ -n "$(ls -A -- "$install_dir" 2>/dev/null)" ] \
+        && [ ! -f "$install_dir/install-manifest" ] \
+        && ! { [ -f "$install_dir/venv/pyvenv.cfg" ] && [ -f "$install_dir/print-label.sh" ]; }; then
+    echo "ERROR: $install_dir is not empty and holds no earlier install. Choose an empty folder." >&2
+    exit 1
+fi
+# A command of the same name that this installer did not write stays.
+for name in print-label print-label-gui; do
+    if [ -e "$bin_dir/$name" ] && ! grep -q '^PRINTLABEL_PYTHON=' "$bin_dir/$name" 2>/dev/null; then
+        echo "ERROR: $bin_dir/$name exists and is not from this installer." >&2
+        echo "       Move it away, or choose another folder: PT_BIN_DIR=DIR ./setup.sh" >&2
+        exit 1
+    fi
+done
+
 echo "=> Installing to $install_dir"
 mkdir -p "$install_dir" "$bin_dir"
 # The launchers and the menu entry are started from other folders, so they

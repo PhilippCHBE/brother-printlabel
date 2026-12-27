@@ -316,7 +316,7 @@ Defaults are read from `./printlabel.config.json` if the current directory has o
 }
 ```
 
-The GUI additionally stores `copies`, `repeat`, `fixed_length` and `device_expanded` here.
+The GUI additionally stores `copies`, `repeat`, `fixed_length`, `language` and `device_expanded` here.
 
 A `host` in the config sends every job over the network instead of Bluetooth. If the address is wrong, printing stops with
 `getaddrinfo failed`; set `"host": null` to print over Bluetooth again. Because `~/.printlabel.json` only applies where the
@@ -551,6 +551,9 @@ for the GUI.
 puts `print-label` and `print-label-gui` into `~/.local/bin`. On Linux it also adds the GUI to the applications menu as
 *P-touch Label Printer* (`~/.local/share/applications/printlabel.desktop`, or under `$XDG_DATA_HOME` if that is set).
 
+A folder you name yourself has to be empty or hold an earlier install, and a command called `print-label` that the
+installer did not write is not overwritten; `setup.sh` stops with a message in both cases.
+
 **Uninstalling.** On Linux, run `~/.local/share/pt-p300bt/uninstall.sh`, or `./setup.sh --uninstall` from the download
 (add the folder if you installed to another one). It removes the virtual environment, the scripts, the two commands
 and the menu entry, and nothing it did not install: other files in the install folder stay, and so does a command of
@@ -574,7 +577,9 @@ pip install -e ".[all]"
 ### Upgrading from 1.x
 
 The program is now a Python package, so `python printlabel.py` becomes `printlabel`, and `python printlabel_gui.py` becomes
-`printlabel-gui`. Options and config files are unchanged. Rerun `setup.cmd` or `setup.sh` to update an installed copy.
+`printlabel-gui`. Four options have new names: `--fixed-width` is now `--fixed-length`, `--text-size` is
+`--text-length`, `--nocomp` is `--no-compression`, and `--align center` replaces `-H`/`--center-text`. Existing config
+and history files are still read. Rerun `setup.cmd` or `setup.sh` to update an installed copy.
 
 The Python distribution is now called `brother-printlabel`. The setup scripts remove the old `brother-labelprinter-cli`
 from their environment; with pip or pipx, uninstall it first (`pip uninstall brother-labelprinter-cli`).
