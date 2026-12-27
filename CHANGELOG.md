@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-27
 
 The program is now an installable Python package. Four options have new names (see *Changed*); existing config and history files are still read.
 
