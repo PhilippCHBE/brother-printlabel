@@ -56,7 +56,7 @@ The Windows installer was built by the release workflow, which installs it, runs
 - Python 3.10 or newer is required.
 - `printlabel --help` groups the options by topic and has new help texts.
 - While the image data is sent, a plain ASCII progress bar replaces the old digit display.
-- The project is named `brother-printlabel` (GitHub and PyPI); the setup scripts remove the old
+- The project is named `brother-printlabel`; the setup scripts remove the old
   `brother-labelprinter-cli` distribution from their environment.
 - The release workflow attaches the Windows executable as well as the zip, and stops when the tag doesn't match the
   version in the package.

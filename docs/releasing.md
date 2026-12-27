@@ -13,7 +13,11 @@
    changed.
 4. Commit, push, and check the CI run.
 5. Tag `vx.y.z` and push the tag. `.github/workflows/build.yml` creates the GitHub release with the Windows executable and the installer.
-6. Start the `Publish to PyPI` workflow by hand.
+
+PyPI is optional and not in use (decided on 2026-12-27): the README installs with `pipx` from GitHub. To start with it,
+add a pending trusted publisher on pypi.org (project `brother-printlabel`, this repository, workflow `publish.yml`,
+environment `pypi`), create the `pypi` environment in the repository settings, start the `Publish to PyPI` workflow by
+hand after a release, and change the `pipx` command in both READMEs.
 
 ## First public release
 
@@ -32,9 +36,6 @@ and `docs/provenance.md` how the code was checked for remains of Ircama/PT-P300B
    the EUPL-1.2 on 2026-12-24 and allowed reuse under its terms. This project changed from the MIT License to the
    EUPL-1.2 in answer.
 5. **Publish.** Replace `Unreleased` in `CHANGELOG.md` with the date. Follow step 4 of *Every release* above,
-   make the repository public, then follow steps 5 and 6 with `v2.0.0`. For step 6, first add a
-   pending trusted publisher on pypi.org (project `brother-printlabel`, this repository, workflow `publish.yml`,
-   environment `pypi`) and create the `pypi` environment in the repository settings.
-   The README names `pipx install` and the releases page, so do steps 5 and 6 on the same day. Afterwards check that the
-   screenshots in `README.md` load (they are linked by absolute address and fail while the repository is private)
-   and that the CodeQL workflow passes.
+   make the repository public, then follow step 5 with `v2.0.0` on the same day, because the README names the releases
+   page. Afterwards check that the `pipx` command in the README works, that the screenshots in
+   `README.md` load (they are linked by absolute address and fail while the repository is private) and that the CodeQL workflow passes.

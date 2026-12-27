@@ -533,11 +533,12 @@ installer scripts below.
 ### With pipx
 
 ```
-pipx install "brother-printlabel[all]"
+pipx install "brother-printlabel[all] @ git+https://github.com/PhilippCHBE/brother-printlabel"
 printlabel --version
 ```
 
-This gives you `printlabel`, `printlabel-gui`, `labelmaker` and `ptstatus`. The `all` extra adds QR codes (`qrcode`) and
+This installs the current state from GitHub and needs `git`; the program is not on PyPI. It gives you `printlabel`,
+`printlabel-gui`, `labelmaker` and `ptstatus`. The `all` extra adds QR codes (`qrcode`) and
 PDF input (`pdf2image`, which also needs poppler); leave it out if you need neither. The PowerShell and shell wrappers
 aren't part of the package. To use them, take the installer scripts below.
 
@@ -603,7 +604,7 @@ python -m pytest tests/
 - `tests/test_emoji_font.py`: the bundled emoji font is found whatever the config or the history names.
 - `tests/test_gui_smoke.py`: the window opens with all its parts, in both themes and languages, and shrinks on a low screen.
 - `tests/test_gui_i18n.py`: every text of the window has a German translation.
-- `tests/test_packaging_readme.py`: the README works as the PyPI page, without relative links.
+- `tests/test_packaging_readme.py`: the README has no relative links, so it also works outside GitHub.
 - `tests/setup_sh_roundtrip.sh`: installs and uninstalls with `setup.sh` in a temporary folder; run it with `bash`.
 
 The suite also runs in CI on every push, on Windows and Linux (`.github/workflows/tests.yml`).

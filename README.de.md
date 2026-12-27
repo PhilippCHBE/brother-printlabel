@@ -540,11 +540,12 @@ Installationsskripte weiter unten.
 ### Mit pipx
 
 ```
-pipx install "brother-printlabel[all]"
+pipx install "brother-printlabel[all] @ git+https://github.com/PhilippCHBE/brother-printlabel"
 printlabel --version
 ```
 
-Damit bekommst du `printlabel`, `printlabel-gui`, `labelmaker` und `ptstatus`. Das Extra `all` ergänzt QR-Codes (`qrcode`) und
+Das installiert den aktuellen Stand von GitHub und braucht `git`; auf PyPI ist das Programm nicht. Damit bekommst du
+`printlabel`, `printlabel-gui`, `labelmaker` und `ptstatus`. Das Extra `all` ergänzt QR-Codes (`qrcode`) und
 PDF-Eingabe (`pdf2image`, das zusätzlich poppler braucht); lass es weg, wenn du beides nicht brauchst. Die PowerShell- und
 Shell-Wrapper gehören nicht zum Paket. Nimm dafür die Installationsskripte weiter unten.
 
@@ -613,7 +614,7 @@ python -m pytest tests/
 - `tests/test_emoji_font.py`: Die mitgelieferte Emoji-Schrift wird gefunden, egal was Konfiguration oder Verlauf nennen.
 - `tests/test_gui_smoke.py`: Das Fenster öffnet sich mit allen Teilen, in beiden Designs und Sprachen, und schrumpft auf einem niedrigen Bildschirm.
 - `tests/test_gui_i18n.py`: Jeder Text des Fensters hat eine deutsche Übersetzung.
-- `tests/test_packaging_readme.py`: Das englische README taugt als PyPI-Seite, ohne relative Links.
+- `tests/test_packaging_readme.py`: Das englische README hat keine relativen Links und taugt so auch ausserhalb von GitHub.
 - `tests/setup_sh_roundtrip.sh`: installiert und deinstalliert mit `setup.sh` in einem temporären Ordner; Aufruf mit `bash`.
 
 Die Tests laufen auch in der CI bei jedem Push, unter Windows und Linux (`.github/workflows/tests.yml`).
