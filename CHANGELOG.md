@@ -30,6 +30,8 @@ The Windows installer was built by the release workflow, which installs it, runs
 - **Text alignment:** `--align left`, `center` or `right` aligns the lines of a text with each other and places the
   label within `--fixed-length`; the window has three buttons for it. It replaces `-H`/`--center-text` and the
   config key `center_text`, which existing config and history files may still contain.
+- **Pairing help on Windows:** without a paired printer the window says so and shows *Pair printer…*, which lists the
+  steps, opens the Windows Bluetooth settings and reports the printer's serial port once it exists.
 - **Uninstaller for Linux:** `setup.sh` puts an `uninstall.sh` into the install folder, and `./setup.sh --uninstall`
   does the same from the download. It removes the virtual environment, the scripts, the two commands and the menu
   entry, and leaves alone what it did not install, the settings and the print history.
@@ -40,7 +42,7 @@ The Windows installer was built by the release workflow, which installs it, runs
 - **New window layout.** The preview is on top at a fixed height, so the form no longer moves while typing. *Print*
   is the one highlighted button; *Feed tape* and *Printer status* moved under *More*. The log is folded into a status
   line that shows the newest message, and unfolds by itself on a warning or an error. The window can no longer be made
-  smaller than its controls need, and the dark theme also colours the menus and the size slider.
+  smaller than its controls need; on a low screen the log and the preview shrink. The dark theme also colours the menus and the size slider.
 - **The code moved to `src/printlabel/`** and installs with `pip` or `pipx`, as the commands `printlabel`, `printlabel-gui`, `labelmaker` and `ptstatus`. `python printlabel.py` no longer exists; `python -m printlabel` does the same as `printlabel`.
 - The large modules are split by responsibility: `cli`, `options`, `config`, `history`, `discovery`, `fonts`, `richtext` and `render`; the printer code is under `printer/` and the GUI under `gui/`.
 - `setup.cmd` and `setup.sh` install into a virtual environment and remove the modules of older versions from the install folder. The wrappers find that environment by themselves, and still run from a checkout.

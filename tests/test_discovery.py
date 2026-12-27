@@ -174,3 +174,18 @@ def test_permission_problem_is_not_retried(monkeypatch):
     with pytest.raises(RuntimeError, match="join the group"):
         connection.open_serial_with_retry("/dev/rfcomm0")
     assert len(attempts) == 1
+
+
+@pytest.mark.parametrize("system, macs, ports, expected", [
+    ("Linux", ["AABBCCDDEEFF"], [("COM3", "BTHENUM\\AABBCCDDEEFF", False)], (None, None)),
+    ("Windows", [], [("COM4", "BTHENUM\\001122334455", False)], ("unpaired", None)),
+    ("Windows", ["AABBCCDDEEFF"], [("COM4", "BTHENUM\\001122334455", False)], ("no-port", None)),
+    ("Windows", ["AABBCCDDEEFF"], [("COM3", "BTHENUM\\aabbccddeeff_C", False)], ("ready", "COM3")),
+    ("Windows", [], [("COM5", "USB Brother", True)], ("ready", "COM5")),
+])
+def test_windows_pairing_state(monkeypatch, system, macs, ports, expected):
+    monkeypatch.setattr(discovery.platform, "system", lambda: system)
+    monkeypatch.setattr(discovery, "windows_bluetooth_printer_macs", lambda _name="": macs)
+    monkeypatch.setattr(discovery, "list_serial_printers", lambda: [
+        {"device": device, "hwid": hwid, "matched": matched} for device, hwid, matched in ports])
+    assert discovery.windows_pairing_state() == expected

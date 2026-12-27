@@ -212,6 +212,7 @@ TRANSLATIONS = {
     "Insert image…": "Bild einfügen…",
     "Quit": "Beenden",
     "Rescan serial ports": "Serielle Ports neu suchen",
+    "Pair printer…": "Drucker koppeln…",
     "Cancel running job": "Laufenden Auftrag abbrechen",
     "View": "Ansicht",
     "Light theme": "Helles Design",
@@ -233,6 +234,42 @@ TRANSLATIONS = {
         "speichern · Ctrl+R Drucker prüfen · Ctrl+B Auswahl mit **fett** "
         "auszeichnen · Ctrl+H Verlauf · Esc abbrechen.",
 
+    # ── Pairing ───────────────────────────────────────────────────────────
+    "No Bluetooth printer is paired with this PC. “Pair printer…” shows how.":
+        "Mit diesem PC ist kein Bluetooth-Drucker gekoppelt. «Drucker "
+        "koppeln…» zeigt, wie es geht.",
+    "The printer is paired, but Windows has no serial port for it. “Pair "
+    "printer…” shows how to add one.":
+        "Der Drucker ist gekoppelt, aber Windows hat keinen seriellen Port "
+        "dafür. «Drucker koppeln…» zeigt, wie du einen hinzufügst.",
+    "Pair printer": "Drucker koppeln",
+    "Switch the printer on and hold its Bluetooth button until the Bluetooth "
+    "LED blinks.":
+        "Schalte den Drucker ein und halte seine Bluetooth-Taste gedrückt, "
+        "bis die Bluetooth-LED blinkt.",
+    "Open the Bluetooth settings and choose “Add device”, then “Bluetooth”.":
+        "Öffne die Bluetooth-Einstellungen und wähle «Gerät hinzufügen», "
+        "dann «Bluetooth».",
+    "Pick the printer. It is listed as PT-P300BT followed by digits.":
+        "Wähle den Drucker aus. Er erscheint als PT-P300BT, gefolgt von Ziffern.",
+    "Wait until this window reports the printer's serial port.":
+        "Warte, bis dieses Fenster den seriellen Port des Druckers meldet.",
+    "Open Bluetooth settings": "Bluetooth-Einstellungen öffnen",
+    "The printer is paired and has the serial port {port}. Close this window "
+    "and press “Check printer”.":
+        "Der Drucker ist gekoppelt und hat den seriellen Port {port}. "
+        "Schliesse dieses Fenster und klicke auf «Drucker prüfen».",
+    "The printer is paired, but has no serial port yet. If none appears within "
+    "a minute, add it by hand: More Bluetooth settings, COM Ports tab, Add, "
+    "Outgoing, then pick the printer.":
+        "Der Drucker ist gekoppelt, hat aber noch keinen seriellen Port. "
+        "Erscheint innert einer Minute keiner, füge ihn von Hand hinzu: Weitere "
+        "Bluetooth-Einstellungen, Registerkarte COM-Anschlüsse, Hinzufügen, "
+        "Ausgehend, dann den Drucker auswählen.",
+    "Waiting for the printer…": "Warte auf den Drucker…",
+    "Could not open the Bluetooth settings: {error}":
+        "Die Bluetooth-Einstellungen liessen sich nicht öffnen: {error}",
+
     # ── History ───────────────────────────────────────────────────────────
     "History is empty ({path}).": "Der Verlauf ist leer ({path}).",
     "Print history ({n} labels)": "Druckverlauf ({n} Etiketten)",
@@ -253,5 +290,6 @@ TRANSLATIONS = {
 # letter is already taken in the same menu. Keyed by the English text.
 UNDERLINES = {
     "Printer": 1,  # Datei and Drucker share the menu bar
+    "Pair printer…": 8,  # Drucker prüfen has the D
     "Quit": 1,     # Bild einfügen… and Beenden share the File menu
 }

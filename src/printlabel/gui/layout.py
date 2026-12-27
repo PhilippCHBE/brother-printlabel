@@ -1,4 +1,5 @@
 """Building the window: widgets, menu, theme and shortcuts."""
+import sys
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import scrolledtext, ttk
@@ -33,6 +34,13 @@ FRIENDLY_FONTS = available_fonts()
 
 # Room for the tallest preview (see app.PREVIEW_MAX_HEIGHT) and the line under it.
 PREVIEW_PANEL_HEIGHT = 240
+PREVIEW_PANEL_MARGIN = 60
+LOG_LINES = 7
+# On a screen too low for everything, the log and then the preview shrink to these.
+PREVIEW_PANEL_MIN_HEIGHT = 130
+LOG_MIN_LINES = 3
+# Title bar, menu and taskbar, in pixels at 96 dpi.
+SCREEN_RESERVE = 110
 
 
 class LayoutMixin:
@@ -208,6 +216,9 @@ class LayoutMixin:
         self.check_button = ttk.Button(strip, text=tr("Check printer"),
                                        command=self.refresh_status)
         self.check_button.pack(side="right")
+        # Shown by update_pairing_hint() while there is no printer to check.
+        self.pair_button = ttk.Button(strip, text=tr("Pair printer…"),
+                                      command=self.show_pairing)
 
         # ── Preview: on top, at a fixed height so typing moves nothing ────
         self.preview_panel = tk.Frame(outer, height=PREVIEW_PANEL_HEIGHT,
@@ -246,7 +257,7 @@ class LayoutMixin:
         self._muted_labels.append(last)
 
         # ── Log: folded away until asked for or until something goes wrong ─
-        self.log_box = scrolledtext.ScrolledText(outer, height=7, state="disabled",
+        self.log_box = scrolledtext.ScrolledText(outer, height=LOG_LINES, state="disabled",
                                                  wrap="word")
         self.log_box.tag_configure("error", foreground="#c62828")
         self.log_box.tag_configure("warn", foreground="#ef6c00")
@@ -267,7 +278,7 @@ class LayoutMixin:
         repeat.pack(side="left", padx=(0, 12))
         Tooltip(repeat, tr("Tile the text this many times on one single label."))
         feed = ttk.Checkbutton(bar, text=tr("Feed after print"), variable=self.feed_var)
-        feed.pack(side="left")
+        feed.pack(side="left", padx=(0, 16))
         Tooltip(feed, tr("Eject the label after printing, so it can be cut off."))
 
         # A classic tk button: the native ttk themes ignore colours, and the
@@ -469,7 +480,51 @@ class LayoutMixin:
         window that is too small grows; one that is larger keeps its size.
         """
         self.update_idletasks()
+        self._fit_to_screen()
         self.minsize(max(720, self.winfo_reqwidth()), self.winfo_reqheight())
+        self._keep_on_screen()
+
+    def _screen_limit(self):
+        """The tallest the window's inside can be on this screen."""
+        return self.winfo_screenheight() - round(
+            SCREEN_RESERVE * self.winfo_fpixels("1i") / 96)
+
+    def _fit_to_screen(self):
+        """Shrink the log, then the preview, when all of it would not fit."""
+        line = tkfont.Font(font=self.log_box.cget("font")).metrics("linespace")
+        log_lines = int(self.log_box.cget("height"))
+        panel = int(self.preview_panel.cget("height"))
+        # What the window would need with both at full size.
+        excess = (self.winfo_reqheight() - panel + PREVIEW_PANEL_HEIGHT
+                  - self._screen_limit())
+        new_lines = LOG_LINES
+        if self.log_visible.get():
+            excess += (LOG_LINES - log_lines) * line
+            if excess > 0:
+                new_lines = max(LOG_MIN_LINES, LOG_LINES - -(-excess // line))
+                excess -= (LOG_LINES - new_lines) * line
+        new_panel = max(PREVIEW_PANEL_MIN_HEIGHT, PREVIEW_PANEL_HEIGHT - max(0, excess))
+        if new_lines != log_lines:
+            self.log_box.configure(height=new_lines)
+            self.log_box.see("end")
+        if new_panel != panel:
+            self.preview_panel.configure(height=new_panel)
+            self._preview_max_height = new_panel - PREVIEW_PANEL_MARGIN
+            self.schedule_preview()
+        self.update_idletasks()
+
+    def _keep_on_screen(self):
+        """Move the window up when growing pushed its lower edge off the screen."""
+        if not self.winfo_viewable():
+            return
+        self.update_idletasks()
+        x, y = self.winfo_x(), self.winfo_y()
+        if not (0 <= x < self.winfo_screenwidth() and 0 < y < self.winfo_screenheight()):
+            return  # on another monitor, whose size Tk does not know
+        height = max(self.winfo_height(), self.winfo_reqheight())
+        overlap = y + height - self._screen_limit()
+        if overlap > 0:
+            self.geometry(f"+{x}+{max(0, y - overlap)}")
 
     def toggle_log(self):
         """Show or fold the log, following the Log switch."""
@@ -511,6 +566,9 @@ class LayoutMixin:
                                  underline=i18n.underline("Feed tape"))
         printer_menu.add_command(label=tr("Rescan serial ports"),
                                  command=self.rescan_ports, underline=i18n.underline("Rescan serial ports"))
+        if sys.platform == "win32":
+            printer_menu.add_command(label=tr("Pair printer…"), command=self.show_pairing,
+                                     underline=i18n.underline("Pair printer…"))
         printer_menu.add_separator()
         printer_menu.add_command(label=tr("Cancel running job"), accelerator="Esc",
                                  command=self.cancel_job, underline=i18n.underline("Cancel running job"))

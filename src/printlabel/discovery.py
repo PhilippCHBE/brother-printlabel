@@ -87,6 +87,26 @@ def windows_bluetooth_printer_macs(device_name="PT-P300BT"):
     return macs
 
 
+def windows_pairing_state():
+    """Whether Windows is ready for a Bluetooth printer: (state, port).
+
+    "ready"     a serial port belongs to a printer; port names it
+    "no-port"   a printer is paired but has no serial port
+    "unpaired"  neither
+    None        not Windows
+
+    Any P-touch counts ("PT-" in the name), not only the PT-P300BT.
+    """
+    if platform.system().lower() != "windows":
+        return None, None
+    macs = windows_bluetooth_printer_macs("PT-")
+    for port in list_serial_printers():
+        hwid = (port["hwid"] or "").upper()
+        if port["matched"] or any(mac in hwid for mac in macs):
+            return "ready", port["device"]
+    return ("no-port" if macs else "unpaired"), None
+
+
 def bluetooth_setup_hint():
     """On Linux, say what is missing before a Bluetooth printer can be used.
 

@@ -30,6 +30,7 @@ from .history_panel import HistoryMixin
 from .i18n import tr
 from .jobs import JobsMixin
 from .layout import LayoutMixin
+from .pairing import PairingMixin
 from .preview import filter_cli_output, has_render_content, render_preview_image
 from .theme import THEMES, tape_rgb
 
@@ -41,7 +42,7 @@ PREVIEW_MAX_HEIGHT = 180
 PREVIEW_DEBOUNCE_MS = 250  # rendering is off-thread now, so react sooner
 
 
-class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
+class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, PairingMixin, tk.Tk):
     def __init__(self):
         super().__init__()
         self._preview_photo = None
@@ -54,6 +55,8 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         self._finish_cb = None
         self._flash_job = None
         self._status = None
+        self._pairing_window = None
+        self._preview_max_height = PREVIEW_MAX_HEIGHT
 
         # Prefill from the shared config file (same one the CLI reads).
         config_error = None
@@ -171,6 +174,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
                 self.log(hint, tag="warn")
                 # The steps are longer than the log panel: show their start.
                 self.log_box.yview_moveto(0)
+        self.update_pairing_hint(announce=True)
         self.schedule_preview()
         self._poll_results()
 
@@ -231,6 +235,8 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
             self.after_cancel(self._preview_job)
             self._preview_job = None
 
+        if self._pairing_window is not None:
+            self._pairing_window.destroy()
         self._outer.destroy()
         self._menubar.destroy()
         # These lists name widgets that are gone now.
@@ -254,6 +260,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
             self.log_visible.set(True)
             self.toggle_log()
         self.on_link_change()
+        self.update_pairing_hint()
         if self._status is not None:
             self.show_status(self._status)
         self.apply_theme()
@@ -371,6 +378,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
             widget.configure(state="normal" if network else "disabled")
         for widget in (self.port_box, self.rescan_button):
             widget.configure(state="disabled" if network else "normal")
+        self.update_pairing_hint()
 
     def rescan_ports(self, quiet=False):
         try:
@@ -382,6 +390,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
         values = ["auto"] + [p["device"] for p in ports]
         self.port_box.configure(values=values)
         if not quiet:
+            self.update_pairing_hint()
             named = ", ".join(
                 f"{p['device']} ({p['description']})" for p in ports) or tr("none")
             self.log(tr("Serial ports: {ports}", ports=named))
@@ -468,7 +477,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, tk.Tk):
             # The colour name is the one the printer status carries.
             info += " · " + tr("{colour} tape",
                                colour=self._status.get("tape_bgcolor"))
-        image, zoom_note = fit_preview(image)
+        image, zoom_note = fit_preview(image, max_height=self._preview_max_height)
         info += zoom_note
         if tape_colour is not None:
             # Hint the tape edge so the preview reads as a strip of tape.

@@ -1,6 +1,6 @@
 # Printing to Brother P-Touch label printers from a computer
 
-**English** | [Deutsch](README.de.md)
+**English** | [Deutsch](https://github.com/PhilippCHBE/brother-printlabel/blob/main/README.de.md)
 
 [![tests](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml/badge.svg)](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml)
 
@@ -296,7 +296,7 @@ In the GUI, the *History…* button opens a browser of past labels; double-click
 
 Defaults are read from `./printlabel.config.json` if the current directory has one, otherwise from `~/.printlabel.json`; `--config FILE` overrides both, and `printlabel --write-config printlabel.config.json` writes a starter file containing every CLI setting **and** the printer definitions. Command line options always win over the config, and the GUI reads and writes the same file. The `PRINTLABEL_CONFIG` environment variable pins the search to a single file (or, pointing at a path that does not exist, disables config loading entirely) — useful for scripts and test runs that must not inherit your personal defaults.
 
-[`printlabel.config.example.json`](printlabel.config.example.json) is that same starter file plus the four GUI-only keys, a printer template, and a `_documentation` section, if you would rather copy one than generate it. It is self-documenting strict JSON: `_documentation` explains every setting, shows both the generated/GUI default and the behavior when no config exists, documents all printer-profile fields, and includes minimal, network, calibration and third-party-tape examples. The local `printlabel.config.json` is ignored by Git because it contains machine-specific ports, addresses and preferences; the documented example remains tracked.
+[`printlabel.config.example.json`](https://github.com/PhilippCHBE/brother-printlabel/blob/main/printlabel.config.example.json) is that same starter file plus the four GUI-only keys, a printer template, and a `_documentation` section, if you would rather copy one than generate it. It is self-documenting strict JSON: `_documentation` explains every setting, shows both the generated/GUI default and the behavior when no config exists, documents all printer-profile fields, and includes minimal, network, calibration and third-party-tape examples. The local `printlabel.config.json` is ignored by Git because it contains machine-specific ports, addresses and preferences; the documented example remains tracked.
 
 ```jsonc
 {
@@ -715,7 +715,7 @@ one.
 
 | Light | Dark |
 |---|---|
-| ![The window in the light theme](docs/images/window-en-light.png) | ![The window in the dark theme](docs/images/window-en-dark.png) |
+| ![The window in the light theme](https://raw.githubusercontent.com/PhilippCHBE/brother-printlabel/main/docs/images/window-en-light.png) | ![The window in the dark theme](https://raw.githubusercontent.com/PhilippCHBE/brother-printlabel/main/docs/images/window-en-dark.png) |
 
 The window is in English. *More → Language* switches it to German at once, and the choice is remembered (`"language"`
 in the config file; the environment variable `PRINTLABEL_LANG=en` or `de` overrides it). Messages of the `printlabel`
@@ -731,7 +731,7 @@ print-label-gui.cmd             # Windows: double-click, no console window
 ./print-label.sh --gui          # via the shell wrapper
 ```
 
-From top to bottom the window shows the printer status, the live preview, the label text with the QR code, barcode and image fields, the **Style** settings and the **Connection** section. Copies, repeat and feed sit in the bottom row next to *More*, *History…*, *Save PNG…* and the highlighted *Print* button; the status line under it repeats the newest message. The preview has a fixed height, so nothing moves while you type, and the window cannot be made smaller than its controls need. The **Connection** section is collapsible — folded away it shows a one-line summary such as `PT-P300BT · COM3` or `PT-P950NW · 192.168.1.50:9100`, and it remembers whether you left it open.
+From top to bottom the window shows the printer status, the live preview, the label text with the QR code, barcode and image fields, the **Style** settings and the **Connection** section. Copies, repeat and feed sit in the bottom row next to *More*, *History…*, *Save PNG…* and the highlighted *Print* button; the status line under it repeats the newest message. The preview has a fixed height, so nothing moves while you type, and the window cannot be made smaller than its controls need. On a low screen the log and the preview shrink to make room. The **Connection** section is collapsible — folded away it shows a one-line summary such as `PT-P300BT · COM3` or `PT-P950NW · 192.168.1.50:9100`, and it remembers whether you left it open.
 
 - **Status strip**: *Printer*, *Tape* and *Power* indicators, each a coloured shape plus text (green dot = ready, amber triangle = warning, red cross = error, grey ring = not checked yet). The *Printer* indicator **blinks whenever the printer reports an error**, mirroring the device's own blinking status LED, and its tooltip explains the cause. Fed by `printlabel --status --json`. Press *Check printer* (or `Ctrl+R`); the strip also refreshes automatically after every print or feed, and never polls on its own
 - **Live preview** rendered through the same pipeline as printing, so what you see is pixel-identical to the printed label; the caption shows length, print time, model, tape width, resolved font size, and the preview zoom factor
@@ -742,7 +742,7 @@ From top to bottom the window shows the printer status, the live preview, the la
 - *Print*, *Save PNG…* and, under *More*, *Feed tape* and *Printer status* run `printlabel` in a background thread with a job timeout; while a job runs, a progress bar and a *Cancel* button appear in the status line
 - The **log** is folded away. The *Log* switch at the bottom right shows it, and a warning or an error unfolds it by itself. It drops argparse usage dumps and colours errors and warnings
 - *History…* opens the print history; double-clicking an entry loads its text and settings back into the form
-- **Menu bar**: *File* (print, save, insert image, history, quit), *Printer* (check, feed, rescan ports, cancel), *View* (light/dark theme, clear log), *Help* (text formatting, shortcuts)
+- **Menu bar**: *File* (print, save, insert image, history, quit), *Printer* (check, feed, rescan ports, pair on Windows, cancel), *View* (light/dark theme, clear log), *Help* (text formatting, shortcuts)
 - **Dark mode** via *View → Dark theme*, remembered between sessions; light mode keeps the platform's native look
 - **Label extras**: three buttons to align the text left, centred or right, *Fixed length (mm)*, and an *Image* field that merges a picture before the text — plus `Ctrl+B` to wrap the selected text in `**bold**`. An image, a QR code or a barcode alone is enough to print; the text box may stay empty
 - **History** with a filter box, Delete (confirmed), and Enter to load; loading an entry restores its text along with the third-party, alignment, fixed-length and image settings
@@ -773,7 +773,11 @@ Options it does not know (e.g. `--save`, `--tape-width`, `--host`) are passed th
 
 ## Pairing over Bluetooth on Windows
 
-Windows reaches the printer through an outgoing Bluetooth serial port. To set one up:
+The window helps with this: while no printer is paired it says so and shows *Pair printer…* next to *Check printer*
+(also in the *Printer* menu). The button lists the steps, opens the Windows Bluetooth settings, and reports the serial
+port as soon as Windows has created it.
+
+Windows reaches the printer through an outgoing Bluetooth serial port. To set one up by hand:
 
 1. Switch the printer on and open *Settings > Bluetooth & devices*.
 2. Go to the device list (*View more devices*), open *More Bluetooth settings* and switch to the *COM Ports* tab.
@@ -782,8 +786,7 @@ Windows reaches the printer through an outgoing Bluetooth serial port. To set on
 4. Pick it, keep the *Serial* service, and note the COM port Windows assigns before closing both dialogs with *OK*.
 5. Complete the pairing if Windows asks for it.
 
-`printlabel --pair` prints a short version of these steps, and `.\print-label.ps1 -Pair` pairs the printer for you. Once
-the port exists, `printlabel` finds it on its own by the printer's Bluetooth address, so naming it is optional.
+`printlabel --pair` prints a short version of these steps. Once the port exists, `printlabel` finds it on its own by the printer's Bluetooth address, so naming it is optional.
 
 ### Windows shows the printer as disconnected
 
@@ -873,7 +876,7 @@ a computer with a Python script for rendering text into tape-sized images and pr
 
 Since then the program has become an installable package with a GUI, network printing for the PT-P950NW, configurable
 printer models, a print history, QR codes and barcodes. Version 2.0.0 replaced every part that still came from the fork
-with new code; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) says what is derived from where.
+with new code; [THIRD_PARTY_NOTICES.md](https://github.com/PhilippCHBE/brother-printlabel/blob/main/THIRD_PARTY_NOTICES.md) says what is derived from where.
 
 ## Other resources
 
@@ -887,16 +890,16 @@ Related open-source projects for Brother P-touch printers:
 The printer protocol code builds on gists by [stecman](https://gist.github.com/stecman/ee1fd9a8b1b6f0fdd170ee87ba2ddafd)
 and [dogtopus](https://gist.github.com/dogtopus/64ae743825e42f2bb8ec79cea7ad2057), who released their work into the public
 domain. This program grew out of [Ircama/PT-P300BT](https://github.com/Ircama/PT-P300BT); several features follow ideas
-from that project and its contributors. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has the details.
+from that project and its contributors. [THIRD_PARTY_NOTICES.md](https://github.com/PhilippCHBE/brother-printlabel/blob/main/THIRD_PARTY_NOTICES.md) has the details.
 
 ## License
 
 Copyright (c) 2026 PhilippCHBE
 
-Licensed under the EUPL, the European Union Public Licence, version 1.2 only; see [LICENSE](LICENSE). In short: you
+Licensed under the EUPL, the European Union Public Licence, version 1.2 only; see [LICENSE](https://github.com/PhilippCHBE/brother-printlabel/blob/main/LICENSE). In short: you
 may use, change and pass on the program, and a changed version that you pass on stays under the EUPL or one of the
 licences it names as compatible, with its source code. The bundled Noto Emoji font is under the SIL Open Font License
-1.1, and the origins of the rest are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+1.1, and the origins of the rest are described in [THIRD_PARTY_NOTICES.md](https://github.com/PhilippCHBE/brother-printlabel/blob/main/THIRD_PARTY_NOTICES.md).
 
 This project is not affiliated with or endorsed by Brother Industries, Ltd. Brother and P-touch are trademarks of their
 owner.

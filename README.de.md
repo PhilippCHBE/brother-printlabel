@@ -742,7 +742,7 @@ print-label-gui.cmd             # Windows: Doppelklick, ohne Konsolenfenster
 ./print-label.sh --gui          # über den Shell-Wrapper
 ```
 
-Von oben nach unten zeigt das Fenster den Druckerstatus, die Live-Vorschau, den Etikettentext mit den Feldern für QR-Code, Strichcode und Bild, die Einstellungen unter **Style** und den Abschnitt **Connection**. Kopien, Wiederholung und Vorschub liegen in der untersten Reihe neben *More*, *History…*, *Save PNG…* und der hervorgehobenen Schaltfläche *Print*; die Statuszeile darunter wiederholt die neueste Meldung. Die Vorschau hat eine feste Höhe, damit sich beim Tippen nichts verschiebt, und das Fenster lässt sich nicht kleiner machen, als seine Bedienelemente es brauchen. Der Abschnitt **Connection** ist einklappbar. Eingeklappt zeigt er eine einzeilige Zusammenfassung wie `PT-P300BT · COM3` oder `PT-P950NW · 192.168.1.50:9100`, und er merkt sich, ob du ihn offen gelassen hast.
+Von oben nach unten zeigt das Fenster den Druckerstatus, die Live-Vorschau, den Etikettentext mit den Feldern für QR-Code, Strichcode und Bild, die Einstellungen unter **Style** und den Abschnitt **Connection**. Kopien, Wiederholung und Vorschub liegen in der untersten Reihe neben *More*, *History…*, *Save PNG…* und der hervorgehobenen Schaltfläche *Print*; die Statuszeile darunter wiederholt die neueste Meldung. Die Vorschau hat eine feste Höhe, damit sich beim Tippen nichts verschiebt, und das Fenster lässt sich nicht kleiner machen, als seine Bedienelemente es brauchen. Auf einem niedrigen Bildschirm schrumpfen Protokoll und Vorschau, damit alles Platz hat. Der Abschnitt **Connection** ist einklappbar. Eingeklappt zeigt er eine einzeilige Zusammenfassung wie `PT-P300BT · COM3` oder `PT-P950NW · 192.168.1.50:9100`, und er merkt sich, ob du ihn offen gelassen hast.
 
 - **Statusleiste**: die Anzeigen *Printer*, *Tape* und *Power*, jede als farbige Form mit Text (grüner Punkt = bereit, oranges Dreieck = Warnung, rotes Kreuz = Fehler, grauer Ring = noch nicht geprüft). Die Anzeige *Printer* **blinkt, solange der Drucker einen Fehler meldet**, wie die blinkende Status-LED am Gerät, und ihr Tooltip erklärt die Ursache. Die Daten kommen von `printlabel --status --json`. Drück *Check printer* (oder `Ctrl+R`); die Leiste aktualisiert sich auch nach jedem Druck oder Vorschub automatisch, fragt aber nie von sich aus regelmässig ab
 - **Live-Vorschau**, erzeugt auf demselben Weg wie der Druck: Was du siehst, stimmt Pixel für Pixel mit dem gedruckten Etikett überein; die Beschriftung zeigt Länge, Druckzeit, Modell, Bandbreite, ermittelte Schriftgrösse und den Zoomfaktor der Vorschau
@@ -753,7 +753,7 @@ Von oben nach unten zeigt das Fenster den Druckerstatus, die Live-Vorschau, den 
 - *Print*, *Save PNG…* und, unter *More*, *Feed tape* und *Printer status* führen `printlabel` in einem Hintergrund-Thread mit Zeitlimit aus; während ein Auftrag läuft, erscheinen in der Statuszeile ein Fortschrittsbalken und die Schaltfläche *Cancel*
 - Das **Protokoll** ist eingeklappt. Der Schalter *Log* unten rechts zeigt es an, und bei einer Warnung oder einem Fehler klappt es von selbst auf. Es lässt die Aufrufhilfe von argparse weg und färbt Fehler und Warnungen ein
 - *History…* öffnet den Druckverlauf; ein Doppelklick auf einen Eintrag lädt Text und Einstellungen zurück ins Formular
-- **Menüleiste**: *File* (drucken, speichern, Bild einfügen, Verlauf, beenden), *Printer* (prüfen, Vorschub, Ports neu suchen, abbrechen), *View* (helles/dunkles Design, Protokoll leeren), *Help* (Textformatierung, Tastenkürzel)
+- **Menüleiste**: *File* (drucken, speichern, Bild einfügen, Verlauf, beenden), *Printer* (prüfen, Vorschub, Ports neu suchen, unter Windows koppeln, abbrechen), *View* (helles/dunkles Design, Protokoll leeren), *Help* (Textformatierung, Tastenkürzel)
 - **Dunkles Design** über *View → Dark theme*, das bis zum nächsten Start erhalten bleibt; das helle Design behält das gewohnte Aussehen der Plattform
 - **Zusätze fürs Etikett**: drei Knöpfe, die den Text links, zentriert oder rechts ausrichten, *Fixed length (mm)* und ein Feld *Image*, das ein Bild vor den Text setzt; dazu `Ctrl+B`, um den markierten Text in `**bold**` einzuschliessen. Ein Bild, ein QR-Code oder ein Strichcode allein reicht zum Drucken; das Textfeld darf leer bleiben
 - **Verlauf** mit Filterfeld, Löschen mit Delete (mit Rückfrage) und Laden mit Enter; beim Laden eines Eintrags kommen neben dem Text auch die Einstellungen für Drittanbieterband, Ausrichtung, feste Länge und Bild zurück
@@ -784,7 +784,11 @@ Optionen, die er nicht kennt (z. B. `--save`, `--tape-width`, `--host`), reicht 
 
 ## Kopplung über Bluetooth unter Windows
 
-Windows erreicht den Drucker über einen ausgehenden seriellen Bluetooth-Port. So richtest du einen ein:
+Das Fenster hilft dabei: Solange kein Drucker gekoppelt ist, meldet es das und zeigt neben *Check printer* den Knopf
+*Pair printer…* (auch im Menü *Printer*). Er führt die Schritte auf, öffnet die Bluetooth-Einstellungen von Windows und
+meldet den seriellen Port, sobald Windows ihn angelegt hat.
+
+Windows erreicht den Drucker über einen ausgehenden seriellen Bluetooth-Port. So richtest du einen von Hand ein:
 
 1. Schalte den Drucker ein und öffne *Settings > Bluetooth & devices*.
 2. Geh zur Geräteliste (*View more devices*), öffne *More Bluetooth settings* und wechsle zur Registerkarte *COM Ports*.
@@ -794,7 +798,7 @@ Windows erreicht den Drucker über einen ausgehenden seriellen Bluetooth-Port. S
    *OK* schliesst.
 5. Schliess die Kopplung ab, falls Windows danach fragt.
 
-`printlabel --pair` gibt eine Kurzfassung dieser Schritte aus, und `.\print-label.ps1 -Pair` koppelt den Drucker für dich.
+`printlabel --pair` gibt eine Kurzfassung dieser Schritte aus.
 Sobald der Port besteht, findet `printlabel` ihn selbst über die Bluetooth-Adresse des Druckers; du musst ihn also nicht
 angeben.
 

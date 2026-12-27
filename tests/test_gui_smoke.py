@@ -7,7 +7,7 @@ import pytest
 tk = pytest.importorskip("tkinter")
 
 from printlabel import __version__  # noqa: E402
-from printlabel.gui import app, i18n, jobs  # noqa: E402
+from printlabel.gui import app, i18n, jobs, layout, pairing  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -20,6 +20,8 @@ def window():
         # On Linux without a bound printer the window opens with a warning,
         # which unfolds the log; the tests start from the folded window.
         patch.setattr(app.discovery, "bluetooth_setup_hint", lambda: None)
+        # The same goes for Windows without a paired printer (the CI runner).
+        patch.setattr(app.discovery, "windows_pairing_state", lambda: ("ready", "COM3"))
         try:
             label_app = app.LabelApp()
         except tk.TclError as e:
@@ -63,6 +65,81 @@ def test_window_is_never_smaller_than_its_controls(window):
     window.log_visible.set(False)
     window.toggle_log()
     assert fits()
+
+
+def test_a_low_screen_shrinks_the_log_and_the_preview(window, monkeypatch):
+    window.apply_theme("dark")
+    window.device_box.toggle()
+    window.show_log()
+    window.update()
+    try:
+        monkeypatch.setattr(window, "_screen_limit", lambda: 10_000)
+        window.update_minsize()
+        full = window.winfo_reqheight()
+        assert int(window.log_box.cget("height")) == layout.LOG_LINES
+
+        monkeypatch.setattr(window, "_screen_limit", lambda: full - 20)
+        window.update_minsize()
+        assert window.winfo_reqheight() <= full - 20
+        assert int(window.preview_panel.cget("height")) == layout.PREVIEW_PANEL_HEIGHT
+
+        monkeypatch.setattr(window, "_screen_limit", lambda: full - 130)
+        window.update_minsize()
+        assert window.winfo_reqheight() <= full - 130
+        panel = int(window.preview_panel.cget("height"))
+        assert panel < layout.PREVIEW_PANEL_HEIGHT
+        assert window._preview_max_height < panel
+
+        monkeypatch.setattr(window, "_screen_limit", lambda: 10_000)
+        window.update_minsize()
+        assert window.winfo_reqheight() == full
+        assert window._preview_max_height == app.PREVIEW_MAX_HEIGHT
+    finally:
+        monkeypatch.undo()
+        window.device_box.toggle()
+        window.log_visible.set(False)
+        window.toggle_log()
+        window.apply_theme("light")
+
+
+def test_the_pairing_help_follows_the_state_of_the_printer(window, monkeypatch):
+    state = ["unpaired", None]
+    monkeypatch.setattr(app.discovery, "windows_pairing_state", lambda: tuple(state))
+    monkeypatch.setattr(pairing, "POLL_MS", 20)
+    window.link_var.set("serial")
+    window.port_var.set("auto")
+    try:
+        window.update_pairing_hint(announce=True)
+        assert window.pair_button.winfo_manager() == "pack"
+        assert window.log_visible.get()
+        window.port_var.set("COM9")   # the user named a port: no nagging
+        window.update_pairing_hint()
+        assert window.pair_button.winfo_manager() == ""
+        window.port_var.set("auto")
+        window.update_pairing_hint()
+
+        window.show_pairing()
+        dialog = window._pairing_window
+        window.show_pairing()
+        assert window._pairing_window is dialog
+
+        def texts():
+            return " ".join(str(child.cget("text")) for child in dialog.winfo_children()
+                            if child.winfo_class() == "TLabel")
+
+        assert "Waiting for the printer" in texts()
+        state[:] = ["ready", "COM7"]
+        dialog.after(100, lambda: window.setvar("paired", "1"))
+        window.wait_variable("paired")
+        assert "COM7" in texts()
+        assert window.pair_button.winfo_manager() == ""
+        dialog.destroy()
+        assert window._pairing_window is None
+    finally:
+        if window._pairing_window is not None:
+            window._pairing_window.destroy()
+        window.log_visible.set(False)
+        window.toggle_log()
 
 
 def test_a_problem_unfolds_the_log_and_reaches_the_status_line(window):
