@@ -256,6 +256,10 @@ def _menu_labels(menu):
     return labels
 
 
+def test_window_feeds_the_label_out_by_default(window):
+    assert window.feed_var.get()
+
+
 def test_window_starts_in_english(window):
     assert i18n.get_language() == "en"
     assert window.print_button.cget("text") == "Print"

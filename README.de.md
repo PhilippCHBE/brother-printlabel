@@ -309,7 +309,7 @@ Die Standardwerte werden aus `./printlabel.config.json` gelesen, wenn es diese D
   "serial_port": "auto",          // z. B. "COM3" oder "/dev/rfcomm0"
   "host": null,                   // IP des Netzwerkdruckers, z. B. "192.168.1.50"
   "tcp_port": 9100,
-  "no_feed": true,                // Etiketten aneinanderreihen statt ausgeben
+  "no_feed": false,               // true: Etikett im Drucker lassen, das nächste schliesst an
   "ignore_media_error": false,    // Kassetten von Drittanbietern, siehe oben
   "align": "left",                // left | center | right
   "emoji_font": "NotoEmoji-Regular.ttf",

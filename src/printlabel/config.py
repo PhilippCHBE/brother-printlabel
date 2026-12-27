@@ -93,7 +93,7 @@ def write_default_config(path):
     config = {
         "font": "calibri.ttf",
         "font_scale": 50,
-        "no_feed": True,
+        "no_feed": False,
         "model": "auto",
         "tape_width": 12,
         "serial_port": "auto",

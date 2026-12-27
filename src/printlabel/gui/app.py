@@ -112,7 +112,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, PairingMixin, tk.Tk):
         self.copies_var = tk.IntVar(value=int(config.get("copies") or 1))
         self.qr_var = tk.StringVar()
         self.barcode_var = tk.StringVar()
-        self.feed_var = tk.BooleanVar(value=not config.get("no_feed", True))
+        self.feed_var = tk.BooleanVar(value=not config.get("no_feed", False))
         self.thirdparty_var = tk.BooleanVar(
             value=bool(config.get("ignore_media_error")))
         self.port_var = tk.StringVar(value=config.get("serial_port") or "auto")

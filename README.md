@@ -308,7 +308,7 @@ Defaults are read from `./printlabel.config.json` if the current directory has o
   "serial_port": "auto",          // e.g. "COM3" or "/dev/rfcomm0"
   "host": null,                   // network printer IP, e.g. "192.168.1.50"
   "tcp_port": 9100,
-  "no_feed": true,                // chain labels instead of ejecting
+  "no_feed": false,               // true: keep the label in the printer, to chain the next one
   "ignore_media_error": false,    // third-party cassettes, see above
   "align": "left",                // left | center | right
   "emoji_font": "NotoEmoji-Regular.ttf",

@@ -339,6 +339,11 @@ def print_copies(ser, args, data, status, geometry, tape_dim, readback):
 
 
 def main():
+    # Redirected output on Windows uses the ANSI code page, which has no emoji:
+    # print "?" for them instead of stopping with a UnicodeEncodeError.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+
     p, args = parse_args()
 
     if run_info_command(p, args):
@@ -357,6 +362,9 @@ def main():
             print("=> Preview mode: not sending anything to the printer.")
             return
         print_copies(ser, args, data, status, geometry, tape_dim, readback)
+        if args.no_feed and not args.no_print:
+            print("=> The label is still in the printer, because feeding is off. The next label"
+                  " or a feed (--feed) brings it out.")
         if not args.no_print and not args.no_history:
             append_history(args)
     finally:

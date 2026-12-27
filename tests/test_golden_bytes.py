@@ -110,11 +110,11 @@ class ScriptedPrinter(Recorder):
         self.closed = True
 
 
-def run_cli_print(tmp_path, monkeypatch, printer):
+def run_cli_print(tmp_path, monkeypatch, printer, *options):
     source = tmp_path / "pattern.png"
     test_image(source, 128)
     monkeypatch.setattr(cli, "open_printer_connection", lambda args: printer)
-    monkeypatch.setattr(sys, "argv", ["printlabel", "--comport", "FAKE", "-i", str(source)])
+    monkeypatch.setattr(sys, "argv", ["printlabel", "--comport", "FAKE", "-i", str(source), *options])
     cli.main()
 
 
@@ -130,6 +130,12 @@ def test_cli_prints_and_records_the_job(tmp_path, monkeypatch):
     assert printer.frames == []
     assert printer.closed
     assert len(history_entries()) == before + 1
+
+
+@pytest.mark.parametrize("options, stays", [((), False), (("--no-feed",), True)])
+def test_cli_says_when_the_label_stays_in_the_printer(tmp_path, monkeypatch, capsys, options, stays):
+    run_cli_print(tmp_path, monkeypatch, ScriptedPrinter(0x06, 0x01), *options)
+    assert ("still in the printer" in capsys.readouterr().out) is stays
 
 
 def test_cli_fault_exits_with_an_error_and_is_not_recorded(tmp_path, monkeypatch, capsys):

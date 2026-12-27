@@ -55,9 +55,9 @@
       },
       "no_feed": {
         "type": "boolean",
-        "default_in_example": true,
+        "default_in_example": false,
         "without_config": false,
-        "description": "true keeps the tape in the printer for chaining; false feeds/ejects it. --feed explicitly overrides true."
+        "description": "true keeps the finished label in the printer for chaining, until the next label or a feed brings it out; false feeds/ejects it. --feed explicitly overrides true."
       },
       "ignore_media_error": {
         "type": "boolean",
@@ -153,7 +153,7 @@
   },
   "font": "calibri.ttf",
   "font_scale": 50,
-  "no_feed": true,
+  "no_feed": false,
   "model": "auto",
   "tape_width": 12,
   "serial_port": "auto",

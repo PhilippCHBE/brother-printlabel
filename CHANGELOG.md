@@ -50,6 +50,9 @@ The Windows installer was built by the release workflow, which installs it, runs
 - **Four options have new names:** `--fixed-width` is now `--fixed-length`, `--text-size` is `--text-length`,
   `--nocomp` is `--no-compression` (`-C` stays), and `--align center` replaces `-H`/`--center-text`. The old names
   are gone. The config key `fixed_width` is now `fixed_length`; the window and the history still read the old names from existing files.
+- **Labels are fed out by default** in the window and with a config file from `--write-config`, as on the plain command
+  line. Existing config files keep their setting. If feeding is off, `printlabel` says after printing that the label is
+  still in the printer.
 - Python 3.10 or newer is required.
 - `printlabel --help` groups the options by topic and has new help texts.
 - While the image data is sent, a plain ASCII progress bar replaces the old digit display.
@@ -78,6 +81,8 @@ The Windows installer was built by the release workflow, which installs it, runs
   the Windows Bluetooth settings; Windows does the pairing.
 - **Emoji were missing with a config file from `--write-config`**, which names the emoji font without a path, and for
   history entries whose stored path no longer exists. Both now use the font installed with the program.
+- **Emoji in redirected output stopped the program on Windows**, for example `--history` or `--reprint` of a label with an
+  emoji, or saving a PNG under such a name. The messages now show `?` in their place.
 - **Bluetooth printing waits for the printer to finish** (up to 60 s) before it resets the printer and closes the port; the reply to the print command only meant that printing had started. A fault during the job now ends with an error message and exit code 1, and a failed label is not added to the history. If the printer stays silent, a notice says the label may still be coming out. `--ignore-media-error` also covers the media error a third-party cassette keeps reporting during the job. Network printing is unchanged. The idea comes from a change by Bartosz Fenski to the earlier project.
 - **Centred text stays centred on a label of fixed length** (`--align center` with `--fixed-length`, before `--center-text` with `--fixed-width`). The idea comes from a change by Ircama to the earlier project.
 - **Linux without a Bluetooth printer set up:** when there is no `/dev/rfcomm` device, the GUI says so at startup and `printlabel` says so when it looks for the port, both with the steps to take: install the `rfcomm` tool if it is missing, pair the printer, bind the device (again after every restart), join the group that owns serial devices, check with `--status`. Before, the error listed `/dev/ttyS0` to `ttyS31`. A named `/dev/rfcomm` port that does not exist gets the same steps at once instead of three failed attempts to open it. `--pair` prints these steps on Linux and no longer names `python printlabel.py`. The GUI log wraps at word boundaries.

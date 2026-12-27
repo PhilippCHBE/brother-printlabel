@@ -419,6 +419,9 @@ if ($tapeWidth) {
 $success = $errorMessage -match "All done"
 if ($success) {
     Write-Host "SUCCESS PRINTING`n" -ForegroundColor Green
+    if (-not $Feed) {
+        Write-Host "  The label is still in the printer. The next label or -Feed brings it out.`n" -ForegroundColor Yellow
+    }
     Write-Log "OK   | Input='$MyInput' | Port=$port | FontScale=$FontScale% | Copies=$Copies | Feed=$($Feed.IsPresent) | Tape=$tapeWidth"
 } else {
     Write-Host "  [FAILED] Printing did not complete successfully." -ForegroundColor Red
