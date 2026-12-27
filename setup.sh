@@ -35,17 +35,24 @@ else
     exit 1
 fi
 
+# A copy of the source also holds print-label.sh and perhaps a venv, but it
+# is not an install: files in it would be overwritten and later removed.
+if [ -e "$install_dir/pyproject.toml" ] || [ -e "$install_dir/setup.sh" ] || [ -e "$install_dir/src" ]; then
+    echo "ERROR: $install_dir is a copy of the source. Choose another folder to install into." >&2
+    exit 1
+fi
 # Only an empty folder or an earlier install: the uninstaller removes the
 # venv and the copied files again, and must not find anything else to take.
 if [ -d "$install_dir" ] && [ -n "$(ls -A -- "$install_dir" 2>/dev/null)" ] \
         && [ ! -f "$install_dir/install-manifest" ] \
         && ! { [ -f "$install_dir/venv/pyvenv.cfg" ] && [ -f "$install_dir/print-label.sh" ]; }; then
-    echo "ERROR: $install_dir is not empty and holds no earlier install. Choose an empty folder." >&2
+    echo "ERROR: $install_dir is not empty and holds no earlier install." >&2
+    echo "       Move its files away, or name an empty folder: ./setup.sh DIR" >&2
     exit 1
 fi
 # A command of the same name that this installer did not write stays.
 for name in print-label print-label-gui; do
-    if [ -e "$bin_dir/$name" ] && ! grep -q '^PRINTLABEL_PYTHON=' "$bin_dir/$name" 2>/dev/null; then
+    if { [ -e "$bin_dir/$name" ] || [ -L "$bin_dir/$name" ]; } && ! grep -q '^PRINTLABEL_PYTHON=' "$bin_dir/$name" 2>/dev/null; then
         echo "ERROR: $bin_dir/$name exists and is not from this installer." >&2
         echo "       Move it away, or choose another folder: PT_BIN_DIR=DIR ./setup.sh" >&2
         exit 1
@@ -72,6 +79,11 @@ chmod +x "$install_dir"/print-label.sh "$install_dir"/print-label-gui.sh "$insta
 desktop=
 if [ "$(uname -s)" = "Linux" ]; then
     desktop="${XDG_DATA_HOME:-$HOME/.local/share}/applications/printlabel.desktop"
+    # A menu entry of the same name that starts something else stays.
+    if { [ -e "$desktop" ] || [ -L "$desktop" ]; } && ! grep -q '^Exec=.*print-label-gui' "$desktop" 2>/dev/null; then
+        echo "NOTE: $desktop exists and is not from this installer; no menu entry is written."
+        desktop=
+    fi
 fi
 printf 'bin_dir=%s\ndesktop=%s\n' "$bin_dir" "$desktop" > "$install_dir/install-manifest"
 
@@ -104,7 +116,7 @@ done
 
 # Linux desktops list programs from .desktop files; without one the GUI can
 # only be started from a terminal.
-if [ "$(uname -s)" = "Linux" ]; then
+if [ -n "$desktop" ]; then
     apps_dir=$(dirname -- "$desktop")
     echo "=> Creating the menu entry in $apps_dir"
     mkdir -p "$apps_dir"

@@ -32,6 +32,13 @@ main() {
     fi
     install_dir=$(cd -- "$install_dir" && pwd)
 
+    # A download or development checkout also holds print-label.sh and perhaps
+    # a venv, but nothing in it was installed.
+    if [ -e "$install_dir/pyproject.toml" ] || [ -e "$install_dir/setup.sh" ] || [ -e "$install_dir/src" ]; then
+        echo "ERROR: $install_dir is a copy of the source, not an install; nothing removed." >&2
+        exit 1
+    fi
+
     # Where the commands and the menu entry went is recorded by setup.sh.
     bin_dir=
     desktop=
@@ -42,11 +49,6 @@ main() {
                 desktop) desktop=$value ;;
             esac
         done < "$install_dir/install-manifest"
-    elif [ -e "$install_dir/pyproject.toml" ] || [ -e "$install_dir/setup.sh" ] || [ -e "$install_dir/src" ]; then
-        # A download or development checkout also holds print-label.sh and
-        # perhaps a venv, but nothing in it was installed.
-        echo "ERROR: $install_dir is a copy of the source, not an install; nothing removed." >&2
-        exit 1
     elif [ -f "$install_dir/venv/pyvenv.cfg" ] && [ -f "$install_dir/print-label.sh" ]; then
         # Installed by a setup.sh that wrote no manifest yet: default locations.
         bin_dir=${PT_BIN_DIR:-"$HOME/.local/bin"}

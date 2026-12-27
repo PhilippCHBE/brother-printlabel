@@ -102,4 +102,36 @@ fi
 [ "$(cat "$T/bin4/print-label")" = "echo mine" ] || fail "the command of the user was changed"
 gone "$T/fresh/venv"
 
+echo "== a copy of the source is no place to install into, with or without a manifest"
+touch "$T/checkout/install-manifest"
+if PT_BIN_DIR="$T/bin5" bash "$repo/setup.sh" "$T/checkout" >/dev/null 2>&1; then
+    fail "installed into a source checkout"
+fi
+if bash "$repo/setup.sh" --uninstall "$T/checkout" 2>/dev/null; then
+    fail "uninstalled a source checkout that holds a manifest"
+fi
+kept "$T/checkout/venv/pyvenv.cfg"
+kept "$T/checkout/print-label.sh"
+
+echo "== a dangling link with the name of the command is not written through"
+mkdir -p "$T/bin6"
+ln -s "$T/bin6/missing" "$T/bin6/print-label" 2>/dev/null || true
+if [ -L "$T/bin6/print-label" ]; then
+    if PT_BIN_DIR="$T/bin6" bash "$repo/setup.sh" "$T/fresh2" >/dev/null 2>&1; then
+        fail "wrote through a dangling link"
+    fi
+    gone "$T/bin6/missing"
+fi
+
+if [ "$linux" = 1 ]; then
+    echo "== a menu entry of the user with the same name is kept"
+    mkdir -p "$(dirname -- "$desktop")"
+    printf '[Desktop Entry]\nType=Application\nName=Mine\nExec=mine\n' > "$desktop"
+    PT_BIN_DIR="$T/bin7" bash "$repo/setup.sh" "$T/fresh3" >/dev/null
+    grep -q '^Exec=mine$' "$desktop" || fail "the menu entry of the user was overwritten"
+    bash "$T/fresh3/uninstall.sh" >/dev/null
+    grep -q '^Exec=mine$' "$desktop" || fail "the menu entry of the user was removed"
+    gone "$T/fresh3"
+fi
+
 echo "OK"
