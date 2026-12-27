@@ -47,9 +47,9 @@ The Windows installer was built by the release workflow, which installs it, runs
 - The large modules are split by responsibility: `cli`, `options`, `config`, `history`, `discovery`, `fonts`, `richtext` and `render`; the printer code is under `printer/` and the GUI under `gui/`.
 - `setup.cmd` and `setup.sh` install into a virtual environment and remove the modules of older versions from the install folder. The wrappers find that environment by themselves, and still run from a checkout.
 - `setup.sh` adds the GUI to the applications menu on Linux (`~/.local/share/applications/printlabel.desktop`), as `setup.cmd` creates a desktop shortcut on Windows.
-- **Three options have clearer names:** `--fixed-width` is now `--fixed-length`, `--text-size` is `--text-length`
-  and `--nocomp` is `--no-compression` (`-C` stays). The old names are gone. The config key `fixed_width` is now
-  `fixed_length`; the window and the history still read the old names from existing files.
+- **Four options have new names:** `--fixed-width` is now `--fixed-length`, `--text-size` is `--text-length`,
+  `--nocomp` is `--no-compression` (`-C` stays), and `--align center` replaces `-H`/`--center-text`. The old names
+  are gone. The config key `fixed_width` is now `fixed_length`; the window and the history still read the old names from existing files.
 - Python 3.10 or newer is required.
 - `printlabel --help` groups the options by topic and has new help texts.
 - While the image data is sent, a plain ASCII progress bar replaces the old digit display.
@@ -62,6 +62,7 @@ The Windows installer was built by the release workflow, which installs it, runs
 ### Documentation
 - The README explains the new installation, waiting for a label to finish, and the tested hardware.
 - The README explains why a `host` in a config file can make printing fail with `getaddrinfo failed` in some folders.
+- The README says that serial printing from WSL needs WSL 1, and links the current iOS app.
 - The structure diagram matches the real imports. `docs/releasing.md` lists the release steps.
 - The README starts with a quick start for the window and for the console, shows the window in both themes, and
   says that Brother offers no program for a computer for the PT-P300BT.
@@ -78,7 +79,7 @@ The Windows installer was built by the release workflow, which installs it, runs
 - **Emoji were missing with a config file from `--write-config`**, which names the emoji font without a path, and for
   history entries whose stored path no longer exists. Both now use the font installed with the program.
 - **Bluetooth printing waits for the printer to finish** (up to 60 s) before it resets the printer and closes the port; the reply to the print command only meant that printing had started. A fault during the job now ends with an error message and exit code 1, and a failed label is not added to the history. If the printer stays silent, a notice says the label may still be coming out. `--ignore-media-error` also covers the media error a third-party cassette keeps reporting during the job. Network printing is unchanged. The idea comes from a change by Bartosz Fenski to the earlier project.
-- **`--center-text` now works with `--fixed-width`**: the text stays centred when the label is padded to the fixed width. The idea comes from a change by Ircama to the earlier project.
+- **Centred text stays centred on a label of fixed length** (`--align center` with `--fixed-length`, before `--center-text` with `--fixed-width`). The idea comes from a change by Ircama to the earlier project.
 - **Linux without a Bluetooth printer set up:** when there is no `/dev/rfcomm` device, the GUI says so at startup and `printlabel` says so when it looks for the port, both with the steps to take: install the `rfcomm` tool if it is missing, pair the printer, bind the device (again after every restart), join the group that owns serial devices, check with `--status`. Before, the error listed `/dev/ttyS0` to `ttyS31`. A named `/dev/rfcomm` port that does not exist gets the same steps at once instead of three failed attempts to open it. `--pair` prints these steps on Linux and no longer names `python printlabel.py`. The GUI log wraps at word boundaries.
 - **"Permission denied" on a serial port (Linux, macOS)** is reported at once with its cause: the group that owns the device, the command to join it, and that the membership needs a new login (`newgrp` for the current terminal). It used to be retried three times and end with the advice to check that the printer is on and paired.
 

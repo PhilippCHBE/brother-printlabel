@@ -10,7 +10,7 @@ Any TrueType or OpenType font can be used. Unless you fix the size yourself, the
 
 ## Introduction
 
-Brother designed the [P-touch Cube PT-P300BT](https://support.brother.com/g/b/producttop.aspx?c=gb&lang=en&prod=p300bteuk) to be used from a phone or tablet, with its P-touch Design&Print 2 app for [Android](https://play.google.com/store/apps/details?id=com.brother.ptouch.designandprint2) and [iOS](https://apps.apple.com/it/app/brother-p-touch-design-print/id1105307806). Brother offers no program for a computer: its [list of supported systems](https://support.brother.com/g/b/oslist.aspx?c=gb&lang=en&prod=p300bteuk) for this printer names only iOS and Android (checked in December 2026).
+Brother designed the [P-touch Cube PT-P300BT](https://support.brother.com/g/b/producttop.aspx?c=gb&lang=en&prod=p300bteuk) to be used from a phone or tablet, with its P-touch Design&Print 2 app for [Android](https://play.google.com/store/apps/details?id=com.brother.ptouch.designandprint2) and [iOS](https://apps.apple.com/us/app/brother-p-touch-design-print-2/id1468451451). Brother offers no program for a computer: its [list of supported systems](https://support.brother.com/g/b/oslist.aspx?c=gb&lang=en&prod=p300bteuk) for this printer names only iOS and Android (checked in December 2026).
 
 This repository fills that gap with a window (GUI) and a command-line tool, both in pure Python, for Windows and Linux. The same project can now target both:
 
@@ -150,10 +150,11 @@ usage: printlabel [-h] [--version] [--host HOST] [--comport PORT] [--port N] [--
                   [--print] [--preview] [--preview-fonts] [--copies N] [--history [N]]
                   [--reprint N] [--no-history] [-u] [-i FILE] [-M FILE] [--qr TEXT]
                   [--barcode TEXT] [-R FACTOR] [-X DOTS] [-Y DOTS] [--fill-color COLOR]
-                  [--stroke-fill COLOR] [--stroke-width N] [--text-length MM] [--font-scale PERCENT]
-                  [--fixed-font-size SIZE] [--fixed-length MM] [--align {left,center,right}] [--h-padding DOTS]
-                  [--v-shift DOTS] [-p FACTOR] [--emoji-font FILE] [--repeat N] [--white-level N]
-                  [--threshold N] [-l] [-s] [-c] [-S FILE] [-n] [-F] [-a] [-m DOTS] [-r] [-C]
+                  [--stroke-fill COLOR] [--stroke-width N] [--text-length MM]
+                  [--font-scale PERCENT] [--fixed-font-size SIZE] [--fixed-length MM]
+                  [--align {left,center,right}] [--h-padding DOTS] [--v-shift DOTS] [-p FACTOR]
+                  [--emoji-font FILE] [--repeat N] [--white-level N] [--threshold N] [-l] [-s]
+                  [-c] [-S FILE] [-n] [-F] [-a] [-m DOTS] [-r] [-C]
                   [TEXT ...]
 
 Render text, images, QR codes and barcodes as a label and print it on a
@@ -312,11 +313,12 @@ Defaults are read from `./printlabel.config.json` if the current directory has o
   "align": "left",                // left | center | right
   "emoji_font": "NotoEmoji-Regular.ttf",
   "theme": "light",               // GUI: light | dark
+  "language": "en",               // GUI: en | de
   "printers": { }                 // see below
 }
 ```
 
-The GUI additionally stores `copies`, `repeat`, `fixed_length`, `language` and `device_expanded` here.
+The GUI additionally stores `copies`, `repeat`, `fixed_length` and `device_expanded` here.
 
 A `host` in the config sends every job over the network instead of Bluetooth. If the address is wrong, printing stops with
 `getaddrinfo failed`; set `"host": null` to print over Bluetooth again. Because `~/.printlabel.json` only applies where the
@@ -593,11 +595,16 @@ pip install -e ".[dev]"
 python -m pytest tests/
 ```
 
-- `tests/test_printlabel`: the CLI surface, such as offline preview rendering, deterministic output, config and history.
+- `tests/test_printlabel.py`: the CLI surface, such as offline preview rendering, deterministic output, config and history.
 - `tests/test_barcode.py`: Code 128 encoding and its rendering on both models.
 - `tests/test_protocol.py`: raster encoding, status parsing, connections, the printer registry and waiting for a job to finish.
 - `tests/test_golden_bytes.py`: the exact bytes sent to the printer, and the whole print path through the command line.
-- `tests/test_gui_smoke.py`: the window opens with all its parts.
+- `tests/test_discovery.py`: finding the printer's serial port, and the help shown when there is none.
+- `tests/test_emoji_font.py`: the bundled emoji font is found whatever the config or the history names.
+- `tests/test_gui_smoke.py`: the window opens with all its parts, in both themes and languages, and shrinks on a low screen.
+- `tests/test_gui_i18n.py`: every text of the window has a German translation.
+- `tests/test_packaging_readme.py`: the README works as the PyPI page, without relative links.
+- `tests/setup_sh_roundtrip.sh`: installs and uninstalls with `setup.sh` in a temporary folder; run it with `bash`.
 
 The suite also runs in CI on every push, on Windows and Linux (`.github/workflows/tests.yml`).
 
@@ -647,6 +654,7 @@ graph LR
     render --> fonts
     render --> code128
     job --> connection
+    connection --> discovery
     job --> profiles
     job --> protocol
     profiles --> protocol
@@ -786,7 +794,7 @@ Windows reaches the printer through an outgoing Bluetooth serial port. To set on
 4. Pick it, keep the *Serial* service, and note the COM port Windows assigns before closing both dialogs with *OK*.
 5. Complete the pairing if Windows asks for it.
 
-`printlabel --pair` prints a short version of these steps, and
+`printlabel --pair` prints short pairing instructions, and
 `.\print-label.ps1 -Pair` opens the Bluetooth settings as well. Once the port exists, `printlabel` finds it on its own by the printer's Bluetooth address, so naming it is optional.
 
 ### Windows shows the printer as disconnected
@@ -797,7 +805,10 @@ described by the [pytouch-cube](https://github.com/piksel/pytouch-cube) project 
 
 ## Usage on WSL
 
-Pair the printer in Windows as described above and note its outgoing COM port. WSL can use it as a serial device
+Only WSL 1 can reach serial ports; WSL 2 [does not support them](https://learn.microsoft.com/windows/wsl/compare-versions).
+Under WSL 2, print with the Windows version instead, or over the network.
+
+For WSL 1, pair the printer in Windows as described above and note its outgoing COM port. It appears as a serial device
 whose number matches the port, `COM5` becoming `/dev/ttyS5`:
 
 ```bash
@@ -820,8 +831,8 @@ printlabel /dev/rfcomm0 FONT_NAME TEXT_TO_PRINT
 When the printer is reachable on the network, print directly to its raw TCP socket:
 
 ```bash
-printlabel --host 192.168.1.50 "arial.ttf" "Cachy OS Office"
-labelmaker --host 192.168.1.50 -i resources/asset-tag.png
+printlabel --host 192.168.1.50 "arial.ttf" "Office"
+labelmaker --host 192.168.1.50 -i label.png
 ```
 
 ## Creating an executable

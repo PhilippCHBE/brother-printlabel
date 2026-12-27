@@ -1,6 +1,7 @@
 ﻿# Thin PowerShell wrapper around printlabel for the Brother PT-P300BT.
 # Adds what Python cannot do on its own: PnP device reset, COM-port
-# discovery by MAC, and colored console output. Everything else (font resolution, rendering, preview, status, copies) is delegated.
+# discovery by MAC, and colored console output. Everything else (font
+# resolution, rendering, preview, status, copies) is delegated.
 
 param(
     [Parameter(Position=0)]

@@ -1,8 +1,7 @@
 name: Publish to PyPI
 
 # Started by hand after a release. Uses PyPI trusted publishing, so no token is
-# stored here. PyPI refuses the upload while pyproject.toml carries the
-# "Private :: Do Not Upload" classifier.
+# stored here.
 on:
   workflow_dispatch:
 

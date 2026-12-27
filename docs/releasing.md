@@ -9,7 +9,8 @@
    On Linux, run `./setup.sh`, start the window from the applications menu and run `uninstall.sh`; the menu entry
    must be gone.
 2. Bump `__version__` in `src/printlabel/__init__.py` and `$scriptVersion` in `print-label.ps1`.
-3. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` and update `README.md` where behaviour changed.
+3. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` and update `README.md` and `README.de.md` where behaviour
+   changed.
 4. Commit, push, and check the CI run.
 5. Tag `vx.y.z` and push the tag. `.github/workflows/build.yml` creates the GitHub release with the Windows executable and the installer.
 6. Start the `Publish to PyPI` workflow by hand.
@@ -30,6 +31,10 @@ and `docs/provenance.md` how the code was checked for remains of Ircama/PT-P300B
    license or an OK on [Ircama/PT-P300BT#17](https://github.com/Ircama/PT-P300BT/issues/17), put that project under
    the EUPL-1.2 on 2026-12-24 and allowed reuse under its terms. This project changed from the MIT License to the
    EUPL-1.2 in answer.
-5. **Publish.** Make the repository public. Then follow steps 5 and 6 of *Every release* above with `v2.0.0`. For
-   step 6, first add a pending trusted publisher on pypi.org (project `brother-printlabel`, this repository, workflow
-   `publish.yml`, environment `pypi`) and create the `pypi` environment in the repository settings.
+5. **Publish.** Replace `Unreleased` in `CHANGELOG.md` with the date. Follow step 4 of *Every release* above,
+   make the repository public, then follow steps 5 and 6 with `v2.0.0`. For step 6, first add a
+   pending trusted publisher on pypi.org (project `brother-printlabel`, this repository, workflow `publish.yml`,
+   environment `pypi`) and create the `pypi` environment in the repository settings.
+   The README names `pipx install` and the releases page, so do steps 5 and 6 on the same day. Afterwards check that the
+   screenshots in `README.md` load (they are linked by absolute address and fail while the repository is private)
+   and that the CodeQL workflow passes.
