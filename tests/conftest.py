@@ -22,6 +22,9 @@ def isolated_user_state(tmp_path_factory):
         "PRINTLABEL_HISTORY": str(home / "history.jsonl"),
         "HOME": str(home),
         "USERPROFILE": str(home),
+        # The window tests look up English texts; a developer's own
+        # PRINTLABEL_LANG must not turn the window German under them.
+        "PRINTLABEL_LANG": "en",
     }
     saved = {key: os.environ.get(key) for key in overrides}
     os.environ.update(overrides)

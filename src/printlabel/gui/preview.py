@@ -7,6 +7,7 @@ import threading
 from .. import cli, render
 from ..options import parse_args
 from ..printer.profiles import geometry_from_model
+from .i18n import tr
 
 # Rendering captures stdout/stderr, which are process-wide, so only one render
 # may be in flight at a time. Previews are serialised rather than overlapped.
@@ -40,11 +41,11 @@ def render_preview_image(argv):
                 f"{geometry.model_name} {geometry.tape_width_mm} mm"
             )
             if font_size and font_size.group(1) != "0":
-                info += f" · font {font_size.group(1)} px"
+                info += " · " + tr("font {n} px", n=font_size.group(1))
             return image, info
         except SystemExit:
             text = buf.getvalue().strip()
-            return None, filter_cli_output(text) or "Render failed."
+            return None, filter_cli_output(text) or tr("Render failed.")
         except Exception as e:
             return None, str(e)
 

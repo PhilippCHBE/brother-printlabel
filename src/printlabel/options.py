@@ -232,7 +232,7 @@ def build_parser():
         help="width of the text outline (default: %(default)s)",
     )
     look.add_argument(
-        "--text-size", type=int, metavar="MM",
+        "--text-length", type=int, metavar="MM",
         help="stretch the text horizontally to this length",
     )
     look.add_argument(
@@ -244,12 +244,13 @@ def build_parser():
         help="use this font size instead of fitting the text to the tape",
     )
     look.add_argument(
-        "--fixed-width", type=int, metavar="MM",
+        "--fixed-length", type=int, metavar="MM",
         help="pad a shorter label with blank tape to exactly this length",
     )
     look.add_argument(
-        "-H", "--center-text", action="store_true",
-        help="centre the text horizontally, also within --fixed-width",
+        "--align", choices=("left", "center", "right"), default=None,
+        help="align the lines of the text with each other, and the label within "
+             "--fixed-length (default: left)",
     )
     look.add_argument(
         "--h-padding", type=int, default=5, metavar="DOTS",
@@ -329,7 +330,7 @@ def build_parser():
         help="send the -i image as it is, without any processing",
     )
     out.add_argument(
-        "-C", "--nocomp", action="store_true",
+        "-C", "--no-compression", action="store_true",
         help="send the raster data uncompressed",
     )
     return p
@@ -390,6 +391,7 @@ def parse_args(argv=None):
         args.text_to_print = positionals
 
     apply_config_defaults(args, config)
+    args.align = args.align or "left"
 
     try:
         args.model_code = model_code_from_name(args.model)

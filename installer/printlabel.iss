@@ -32,6 +32,9 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ChangesEnvironment=yes
+; Held by the running window (pyinstaller_gui_entry.py): setup and uninstall
+; ask to close it first.
+AppMutex=brother-printlabel-gui
 UninstallDisplayIcon={app}\printlabel-gui.exe
 UninstallDisplayName={#AppName}
 

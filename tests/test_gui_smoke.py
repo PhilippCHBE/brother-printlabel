@@ -7,7 +7,7 @@ import pytest
 tk = pytest.importorskip("tkinter")
 
 from printlabel import __version__  # noqa: E402
-from printlabel.gui import app, jobs  # noqa: E402
+from printlabel.gui import app, i18n, jobs  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -107,3 +107,181 @@ def test_jobs_run_the_cli_of_this_package():
     result = subprocess.run(jobs.CLI_COMMAND + ["--version"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert __version__ in result.stdout
+
+
+# ── Language ──────────────────────────────────────────────────────────────
+# These reuse the one window (see the fixture) and hand it back in English.
+def _fits(window):
+    """As in test_window_is_never_smaller_than_its_controls."""
+    window.update()
+    needed = window.winfo_reqheight()
+    if window.minsize()[1] < needed or window.minsize()[0] < window.winfo_reqwidth():
+        return False
+    return (window.winfo_height() >= needed
+            or window.winfo_screenheight() < needed + 120)
+
+
+def _menu_labels(menu):
+    labels = []
+    for index in range(menu.index("end") + 1):
+        if menu.type(index) not in ("separator", "tearoff"):
+            labels.append(menu.entrycget(index, "label"))
+    return labels
+
+
+def test_window_starts_in_english(window):
+    assert i18n.get_language() == "en"
+    assert window.print_button.cget("text") == "Print"
+    assert window.collect_config()["language"] == "en"
+
+
+def test_window_builds_in_german_and_fits_its_controls(window):
+    try:
+        assert window.change_language("de")
+        assert i18n.get_language() == "de"
+        assert window.print_button.cget("text") == "Drucken"
+        assert window.check_button.cget("text") == "Drucker prüfen"
+        assert "Etikettendrucker" in window.title()
+        assert _menu_labels(window._menubar) == ["Datei", "Drucker", "Ansicht", "Hilfe"]
+        assert window.collect_config()["language"] == "de"
+        for theme in app.THEMES:
+            window.apply_theme(theme)
+            assert _fits(window)
+        window.apply_theme("light")
+        window.geometry("{}x{}".format(*window.minsize()))
+        window.show_log()
+        assert _fits(window)
+        window.device_box.toggle()
+        assert _fits(window)
+        window.device_box.toggle()
+        window.log_visible.set(False)
+        window.toggle_log()
+        assert _fits(window)
+    finally:
+        window.change_language("en")
+    assert window.print_button.cget("text") == "Print"
+    assert _menu_labels(window._menubar) == ["File", "Printer", "View", "Help"]
+    assert _fits(window)
+
+
+def test_german_mnemonics_are_unique_within_each_menu(window):
+    def mnemonics(menu):
+        letters = []
+        for index in range(menu.index("end") + 1):
+            if menu.type(index) in ("separator", "tearoff"):
+                continue
+            position = int(menu.entrycget(index, "underline"))
+            if position >= 0:
+                letters.append(menu.entrycget(index, "label")[position].lower())
+        return letters
+
+    try:
+        window.change_language("de")
+        bar = window._menubar
+        menus = [bar] + [
+            window.nametowidget(bar.entrycget(index, "menu"))
+            for index in range(bar.index("end") + 1)
+            if bar.type(index) == "cascade"]
+        for menu in menus:
+            letters = mnemonics(menu)
+            assert len(letters) == len(set(letters)), letters
+    finally:
+        window.change_language("en")
+
+
+def test_switching_the_language_keeps_what_was_entered(window):
+    log_before = window.log_box.get("1.0", "end")
+    try:
+        window.text_box.delete("1.0", "end")
+        window.text_box.insert("1.0", "Käse\n**Brot**")
+        window.qr_var.set("https://example.org")
+        window.copies_var.set(3)
+        window.log("Printer offline: no reason given")
+        expanded = not window.device_box.expanded
+        window.device_box.toggle()
+
+        assert window.change_language("de")
+        assert window.text_box.get("1.0", "end-1c") == "Käse\n**Brot**"
+        assert window.get_text() == "Käse\\n**Brot**"
+        assert window.qr_var.get() == "https://example.org"
+        assert window.copies_var.get() == 3
+        assert window.device_box.expanded == expanded
+        assert window.log_visible.get()
+        assert window.log_box.winfo_manager() == "pack"
+        # The log keeps its lines, in the language they were written in,
+        # and their colours.
+        assert window.log_box.get("1.0", "end").endswith(
+            "Printer offline: no reason given\n\n")
+        last = window.log_box.index("end-2l linestart")
+        assert "warn" in window.log_box.tag_names(last)
+        # The new text box still feeds the preview and the bold shortcut.
+        window.text_box.tag_add("sel", "1.0", "1.4")
+        window.wrap_bold()
+        assert window.text_box.get("1.0", "1.end") == "**Käse**"
+
+        assert window.change_language("en")
+        assert window.text_box.get("1.0", "end-1c") == "**Käse**\n**Brot**"
+        assert window.device_box.expanded == expanded
+    finally:
+        window.change_language("en")
+        window.text_box.delete("1.0", "end")
+        window.qr_var.set("")
+        window.copies_var.set(1)
+        if window.device_box.expanded:
+            window.device_box.toggle()
+        window.log_visible.set(False)
+        window.toggle_log()
+    assert window.log_box.get("1.0", "end").startswith(log_before.rstrip("\n"))
+
+
+def test_a_status_reply_is_shown_again_in_the_new_language(window):
+    status = {"online": True, "ready": True, "model": "PT-P300BT", "tape_width": 12,
+              "tape_type": "Laminated", "tape_fgcolor": "Black",
+              "tape_bgcolor": "White", "power": "Battery full", "errors": []}
+    window.tape_var.set(12)
+    window._status = status
+    try:
+        window.show_status(status)
+        assert window.ind_printer.value.cget("text") == "PT-P300BT ready"
+        assert window.ind_power.value.cget("text") == "Battery full"
+        window.change_language("de")
+        assert window.ind_printer.value.cget("text") == "PT-P300BT bereit"
+        assert window.ind_tape.value.cget("text") == "12 mm Laminated (Black auf White)"
+        assert window.ind_power.value.cget("text") == "Batterie voll"
+    finally:
+        window._status = None
+        window.change_language("en")
+        for indicator in (window.ind_printer, window.ind_tape, window.ind_power):
+            indicator.set("unknown", "—")
+
+
+def test_the_language_cannot_change_under_a_running_job(window):
+    window._busy = True
+    try:
+        assert not window.change_language("de")
+        assert i18n.get_language() == "en"
+        assert window.language_var.get() == "en"
+        assert window.print_button.cget("text") == "Print"
+    finally:
+        window._busy = False
+        window.change_language("en")
+
+
+def test_problems_are_marked_in_german_too(window):
+    """The log colours lines by English keywords, so the window tags its own."""
+    try:
+        window.change_language("de")
+        window.log_visible.set(False)
+        window.toggle_log()
+        window.show_status({"online": False, "error": "port busy"}, announce=True)
+        assert window.log_visible.get()
+        assert window.last_message_var.get() == "Drucker offline: port busy"
+        last = window.log_box.index("end-2l linestart")
+        assert "warn" in window.log_box.tag_names(last)
+    finally:
+        window._status = None
+        window.change_language("en")
+        for indicator in (window.ind_printer, window.ind_tape, window.ind_power):
+            indicator.set("unknown", "—")
+        window.log_visible.set(False)
+        window.toggle_log()

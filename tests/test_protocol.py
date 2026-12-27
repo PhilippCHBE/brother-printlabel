@@ -338,7 +338,7 @@ class PrintArgs:
         self.no_feed = True
         self.auto_cut = False
         self.end_margin = 0
-        self.nocomp = False
+        self.no_compression = False
         self.no_print = True  # never send the print opcode from a test
 
 

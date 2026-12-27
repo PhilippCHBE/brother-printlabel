@@ -38,7 +38,7 @@ class Args:
     no_print = False
 
     def __init__(self, nocomp, no_feed):
-        self.nocomp = nocomp
+        self.no_compression = nocomp
         self.no_feed = no_feed
 
 

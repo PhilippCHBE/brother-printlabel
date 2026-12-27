@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 from tkinter import filedialog
 
+from .i18n import tr
 from .preview import has_render_content, render_preview_image
 
 def cli_command():
@@ -40,7 +41,7 @@ class JobsMixin:
     def run_cli(self, argv, title, timeout=PRINT_TIMEOUT_S, on_success=None,
                 quiet=False):
         if self._busy:
-            self.log("Busy — wait for the current operation to finish.")
+            self.log(tr("Busy — wait for the current operation to finish."))
             return
         argv = list(argv)
         if self._fallback_config_argv and "--config" not in argv:
@@ -55,7 +56,7 @@ class JobsMixin:
         self.progress.configure(mode="indeterminate")
         self.progress.start(12)
         if not quiet:
-            self.log(f"=== {title} ===")
+            self.log(f"=== {title} ===", tag="step")
 
         def worker():
             stdout = stderr = ""
@@ -71,10 +72,12 @@ class JobsMixin:
                 except subprocess.TimeoutExpired:
                     self._proc.kill()
                     stdout, stderr = self._proc.communicate()
-                    stderr += f"\nTimed out after {timeout} s — job aborted."
+                    stderr += "\n" + tr("Timed out after {timeout} s — job aborted.",
+                                         timeout=timeout)
                     returncode = -9
             except Exception as e:  # printlabel.py missing, broken interpreter
-                stderr, returncode = f"Could not run printlabel.py: {e}", -1
+                stderr, returncode = tr("Could not run printlabel.py: {error}",
+                                        error=e), -1
             finally:
                 self._proc = None
             # Hand the result to the main thread; tkinter must not be
@@ -84,9 +87,13 @@ class JobsMixin:
         def finish(stdout, stderr, returncode):
             if not quiet:
                 text = ((stdout or "") + (stderr or "")).strip()
-                self.log(text or "(no output)")
-                self.log("=== done ===" if returncode == 0
-                         else f"=== FAILED (exit {returncode}) ===")
+                self.log(text or tr("(no output)"))
+                # Tagged here: the log picks colours from English keywords.
+                if returncode == 0:
+                    self.log("=== " + tr("done") + " ===", tag="step")
+                else:
+                    self.log("=== " + tr("FAILED (exit {code})", code=returncode)
+                             + " ===", tag="error")
             self._busy = False
             for b in self.action_buttons:
                 b.configure(state="normal")
@@ -100,9 +107,9 @@ class JobsMixin:
             if not quiet:
                 # Success used to be a line in a log pane nobody watches.
                 if returncode == 0:
-                    self.flash(f"✓ {title} — done", "Ok.TLabel")
+                    self.flash(tr("✓ {title} — done", title=title), "Ok.TLabel")
                 else:
-                    self.flash(f"✗ {title} failed", "Fail.TLabel")
+                    self.flash(tr("✗ {title} failed", title=title), "Fail.TLabel")
             if on_success is not None:
                 on_success(stdout, stderr, returncode)
 
@@ -113,6 +120,7 @@ class JobsMixin:
         """Show a short-lived outcome next to the buttons."""
         if self._flash_job is not None:
             self.after_cancel(self._flash_job)
+        self._flash_style = style
         self.flash_label.configure(style=style)
         self.flash_var.set(message)
 
@@ -126,11 +134,11 @@ class JobsMixin:
         proc = self._proc
         if proc is None:
             return
-        self.log("Cancelling…")
+        self.log(tr("Cancelling…"))
         try:
             proc.terminate()
         except Exception as e:
-            self.log(f"Could not cancel: {e}")
+            self.log(tr("Could not cancel: {error}", error=e))
 
     def _poll_results(self):
         """Main-thread pump for worker results (tkinter is not thread-safe).
@@ -159,12 +167,12 @@ class JobsMixin:
     def refresh_status(self, _event=None):
         connection = self.connection_argv()
         if connection is None:
-            self.log("Enter the printer's IP address first.")
+            self.log(tr("Enter the printer's IP address first."))
             return
-        self.ind_printer.set("busy", "checking…")
+        self.ind_printer.set("busy", tr("checking…"))
         # Always quiet: the indicators are the output, and the raw JSON has no
         # business in the log. apply_status_json reports anything unexpected.
-        self.run_cli(["--status", "--json"] + connection, "Checking printer",
+        self.run_cli(["--status", "--json"] + connection, tr("Checking printer"),
                      timeout=STATUS_TIMEOUT_S, quiet=True,
                      on_success=self.apply_status_json)
 
@@ -172,16 +180,27 @@ class JobsMixin:
         try:
             status = json.loads((stdout or "").strip().splitlines()[-1])
         except Exception:
-            self.ind_printer.set("unknown", "unreadable reply")
-            self.log(f"Status check failed (exit {returncode}):")
-            self.log(((stdout or "") + (stderr or "")).strip() or "(no output)")
+            self.ind_printer.set("unknown", tr("unreadable reply"))
+            self.log(tr("Status check failed (exit {code}):", code=returncode),
+                     tag="error")
+            self.log(((stdout or "") + (stderr or "")).strip() or tr("(no output)"))
             return
         self._status = status
+        self.show_status(status, announce=True)
+
+    def show_status(self, status, announce=False):
+        """Put a status reply into the status strip.
+
+        Kept apart from reading the reply so a language change can repeat it
+        from the stored status; only a fresh reply (announce) writes to the log.
+        """
         if not status.get("online"):
-            self.ind_printer.set("error", "offline")
+            self.ind_printer.set("error", tr("offline"))
             self.ind_tape.set("unknown", "—")
             self.ind_power.set("unknown", "—")
-            self.log(f"Printer offline: {status.get('error', 'no reason given')}")
+            if announce:
+                reason = status.get("error") or tr("no reason given")
+                self.log(tr("Printer offline: {reason}", reason=reason), tag="warn")
             return
 
         errors = status.get("errors") or []
@@ -190,15 +209,15 @@ class JobsMixin:
         # The printer blinks its status LED red for as long as it reports an
         # error, so the indicator blinks in step with the device.
         if status.get("ready"):
-            self.ind_printer.set("ok", f"{model} ready",
-                                 tooltip="No errors reported; the printer's "
-                                         "status LED is steady.")
+            self.ind_printer.set("ok", tr("{model} ready", model=model),
+                                 tooltip=tr("No errors reported; the printer's "
+                                            "status LED is steady."))
         elif status.get("media_error_only"):
-            hint = (" — printing anyway" if self.thirdparty_var.get()
-                    else " — tick “Third-party tape” to print anyway")
+            hint = (tr("printing anyway") if self.thirdparty_var.get()
+                    else tr("tick “Third-party tape” to print anyway"))
             self.ind_printer.set(
-                "warn", f"{model} — {', '.join(errors)}{hint}", blink=True,
-                tooltip=(
+                "warn", f"{model} — {', '.join(errors)} — {hint}", blink=True,
+                tooltip=tr(
                     "The printer's LED blinks red because it cannot identify "
                     "the cassette\n"
                     "(“media not loaded” / “replace media”). Third-party tapes "
@@ -210,49 +229,60 @@ class JobsMixin:
                     "tape” ticked. Only a genuine Brother cassette clears it."
                 ))
         else:
-            detail = ", ".join(errors) or (phase if phase else "not ready")
+            detail = ", ".join(errors) or (phase if phase else tr("not ready"))
             self.ind_printer.set(
                 "error", f"{model} — {detail}", blink=True,
-                tooltip="The printer's LED blinks red while this fault is "
-                        "present.\nFix it on the device, then press "
-                        "“Check printer”.")
+                tooltip=tr("The printer's LED blinks red while this fault is "
+                           "present.\nFix it on the device, then press "
+                           "“Check printer”."))
 
         width = status.get("tape_width") or 0
-        tape_type = status.get("tape_type") or "unknown"
+        # Tape type and colours are shown as the CLI names them.
+        tape_type = status.get("tape_type") or tr("unknown")
         if width:
-            colours = f"{status.get('tape_fgcolor')} on {status.get('tape_bgcolor')}"
+            colours = tr("{foreground} on {background}",
+                         foreground=status.get("tape_fgcolor"),
+                         background=status.get("tape_bgcolor"))
             state = "ok" if width == self._int_var(self.tape_var, width) else "warn"
             text = f"{width} mm {tape_type} ({colours})"
             if state == "warn":
-                text += f" — {self._int_var(self.tape_var, width)} mm selected"
+                text += " — " + tr("{width} mm selected",
+                                   width=self._int_var(self.tape_var, width))
             self.ind_tape.set(state, text)
         elif self.thirdparty_var.get():
             self.ind_tape.set(
-                "warn", f"not identified — using {self._int_var(self.tape_var, 12)} mm",
-                tooltip="The printer reports no cassette, so the width "
-                        "selected above is used.\nMeasure the tape if the "
-                        "label comes out the wrong size.")
+                "warn", tr("not identified — using {width} mm",
+                           width=self._int_var(self.tape_var, 12)),
+                tooltip=tr("The printer reports no cassette, so the width "
+                           "selected above is used.\nMeasure the tape if the "
+                           "label comes out the wrong size."))
         else:
-            self.ind_tape.set("error", "not identified (third-party tape?)",
-                              tooltip="Either the cassette bay is empty, or "
-                                      "the tape has no Brother ID resistor.")
+            self.ind_tape.set("error", tr("not identified (third-party tape?)"),
+                              tooltip=tr("Either the cassette bay is empty, or "
+                                         "the tape has no Brother ID resistor."))
 
-        power = status.get("power") or "unknown"
+        # The keys are the values the CLI reports; only their display differs.
+        power = status.get("power") or ""
         power_state = {"AC": "ok", "Battery full": "ok", "Battery half": "ok",
                        "Battery low": "warn", "Battery critical": "error"}
+        power_text = {"AC": tr("AC"), "Battery full": tr("Battery full"),
+                      "Battery half": tr("Battery half"),
+                      "Battery low": tr("Battery low"),
+                      "Battery critical": tr("Battery critical")}
         self.ind_power.set(
-            power_state.get(power, "unknown"), power,
-            tooltip="Reported by the printer. On the PT-P300BT this byte is "
-                    "documented as reserved\nand has read 0x00 (“Battery "
-                    "full”) in every sample, so treat it as advisory.")
+            power_state.get(power, "unknown"),
+            power_text.get(power, power or tr("unknown")),
+            tooltip=tr("Reported by the printer. On the PT-P300BT this byte is "
+                       "documented as reserved\nand has read 0x00 (“Battery "
+                       "full”) in every sample, so treat it as advisory."))
 
         # Offer the fix for a cassette the printer cannot identify.
-        if not width and not self.thirdparty_var.get():
-            self.log(
+        if announce and not width and not self.thirdparty_var.get():
+            self.log(tr(
                 "The printer cannot identify the cassette. If this is a "
                 "third-party tape, tick “Third-party tape”, select the real "
                 "width, and print again."
-            )
+            ))
 
     def do_status(self):
         self.refresh_status()
@@ -263,11 +293,11 @@ class JobsMixin:
         if not has_render_content(
                 self.get_text(), self.qr_var.get(), self.barcode_var.get(),
                 self.merge_var.get()):
-            self.log("Nothing to print — enter label text first.")
+            self.log(tr("Nothing to print — enter label text first."))
             return
         connection = self.connection_argv()
         if connection is None:
-            self.log("Enter the printer's IP address first.")
+            self.log(tr("Enter the printer's IP address first."))
             return
         argv = ["--print"] + self.build_render_argv() + connection
         # Pass the feed choice explicitly: merely omitting --no-feed lets a
@@ -278,36 +308,37 @@ class JobsMixin:
         copies = max(1, self._int_var(self.copies_var, 1))
         if copies > 1:
             argv += ["--copies", str(copies)]
-        self.run_cli(argv, f"Printing ({copies} cop{'ies' if copies > 1 else 'y'})",
-                     on_success=self.after_job)
+        title = (tr("Printing ({n} copies)", n=copies) if copies > 1
+                 else tr("Printing (1 copy)"))
+        self.run_cli(argv, title, on_success=self.after_job)
 
     def do_save(self):
         if not has_render_content(
                 self.get_text(), self.qr_var.get(), self.barcode_var.get(),
                 self.merge_var.get()):
-            self.log("Nothing to save — enter label text first.")
+            self.log(tr("Nothing to save — enter label text first."))
             return
         path = filedialog.asksaveasfilename(
-            defaultextension=".png", filetypes=[("PNG image", "*.png")])
+            defaultextension=".png", filetypes=[(tr("PNG image"), "*.png")])
         if not path:
             return
         # Saved in-process: this is the very image the preview already rendered,
         # so a subprocess round-trip would only be slower and could diverge.
         image, info = render_preview_image(self.build_render_argv())
         if image is None:
-            self.log(f"Nothing saved — {info}")
+            self.log(tr("Nothing saved — {reason}", reason=info), tag="error")
             return
         try:
             image.save(path)
         except Exception as e:
-            self.log(f"Could not save {path}: {e}")
+            self.log(tr("Could not save {path}: {error}", path=path, error=e))
             return
-        self.log(f"Saved {path}  ({info})")
+        self.log(tr("Saved {path}  ({info})", path=path, info=info))
 
     def do_feed(self):
         connection = self.connection_argv()
         if connection is None:
-            self.log("Enter the printer's IP address first.")
+            self.log(tr("Enter the printer's IP address first."))
             return
         argv = [
             "--feed", "--model", self.model_key(),
@@ -315,7 +346,7 @@ class JobsMixin:
         ]
         if self.thirdparty_var.get():
             argv.append("--ignore-media-error")
-        self.run_cli(argv + connection, "Feeding tape",
+        self.run_cli(argv + connection, tr("Feeding tape"),
                      on_success=self.after_job)
 
     def after_job(self, _stdout, _stderr, _returncode):

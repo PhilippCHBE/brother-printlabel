@@ -42,7 +42,7 @@ def parse_args():
     p.add_argument('-a', '--auto-cut', help='Enable auto-cutting (or print label boundary on e.g. PT-P300BT).', action='store_true')
     p.add_argument('-m', '--end-margin', help='End margin (in dots).', default=0, type=int)
     p.add_argument('-r', '--raw', help='Send the image to printer as-is without any pre-processing.', action='store_true')
-    p.add_argument('-C', '--nocomp', help='Disable compression.', action='store_true')
+    p.add_argument('-C', '--no-compression', help='Disable compression.', action='store_true')
     args, positional = p.parse_known_args()
 
     if args.host:
@@ -278,10 +278,10 @@ def do_print_job(ser, args, data, status=None, geometry=None, tape_dim=None, rea
                       chaining=args.no_feed,
                       auto_cut=args.auto_cut,
                       end_margin=args.end_margin,
-                      compress=not args.nocomp)
+                      compress=not args.no_compression)
 
     print(f"=> Sending image data ({raster_lines} lines)...")
-    send_raster_lines(ser, data, args.nocomp, geometry.bytes_per_line, raster_lines)
+    send_raster_lines(ser, data, args.no_compression, geometry.bytes_per_line, raster_lines)
     print("=> Image data was sent successfully. Printing will begin soon.")
 
     if not args.no_print:

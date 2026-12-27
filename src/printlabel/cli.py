@@ -128,7 +128,7 @@ def run_preview_fonts(p, args):
         font_args = argparse.Namespace(**vars(args))
         font_args.fontname = font_path
         font_args.text_to_print = [text]
-        font_args.fixed_width = 50
+        font_args.fixed_length = 50
         font_args.font_scale = font_scale
         font_args.tape_width = tape_width
         font_args.lines = False

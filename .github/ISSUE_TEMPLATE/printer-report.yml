@@ -1,0 +1,69 @@
+name: Printer report
+description: Tell whether printlabel works with your Brother printer, tested model or not
+title: "Printer report: "
+labels: ["printer report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only the PT-P300BT and the PT-P950NW have been tested. A report for any other model helps, also when
+        nothing printed. See "Other Brother models" in the README for how to try one.
+  - type: input
+    id: model
+    attributes:
+      label: Printer model
+      placeholder: PT-P710BT
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Prints correctly
+        - Prints, but the label is wrong (size, position, cut)
+        - Status works, printing does not
+        - No connection
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Bluetooth
+        - Network (Wi-Fi or cable)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: tape
+    attributes:
+      label: Tape
+      description: Width and kind, and whether it is a Brother cassette
+      placeholder: 12 mm laminated TZe, Brother
+  - type: input
+    id: system
+    attributes:
+      label: System and version
+      description: Operating system and the output of `printlabel --version`
+      placeholder: Windows 11, printlabel 2.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Status output
+      description: Output of `printlabel --status --json` with the printer on (add `--host IP` for a network printer)
+      render: json
+  - type: textarea
+    id: definition
+    attributes:
+      label: Printer definition
+      description: The entry from the `printers` section of your config file, if you added one
+      render: json
+  - type: textarea
+    id: notes
+    attributes:
+      label: What happened
+      description: The command you ran, error messages, and what the label looks like (a photo helps)

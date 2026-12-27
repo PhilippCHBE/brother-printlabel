@@ -9,13 +9,20 @@ from .printer.profiles import model_code_from_name
 HISTORY_SETTINGS = (
     "text_to_print", "fontname", "font_scale", "model", "tape_width", "qr", "barcode", "repeat",
     "copies", "no_feed", "auto_cut", "end_margin", "h_padding", "v_shift",
-    "line_spacing", "center_text", "text_size", "fill", "stroke_fill",
-    "stroke_width", "unicode", "merge", "image", "fixed_width",
-    "fixed_font_size", "emoji_font", "nocomp", "raw", "ignore_media_error",
+    "line_spacing", "align", "text_length", "fill", "stroke_fill",
+    "stroke_width", "unicode", "merge", "image", "fixed_length",
+    "fixed_font_size", "emoji_font", "no_compression", "raw", "ignore_media_error",
 )
 
 
 HISTORY_MAX_ENTRIES = 500
+
+# Names these settings had in history files written before 2.0.0.
+RENAMED_SETTINGS = {
+    "fixed_width": "fixed_length",
+    "text_size": "text_length",
+    "nocomp": "no_compression",
+}
 
 
 def history_path():
@@ -64,6 +71,15 @@ def load_history(limit=None):
             entries.append(json.loads(line))
         except json.JSONDecodeError:
             continue
+    for entry in entries:
+        settings = entry.get("settings") if isinstance(entry, dict) else None
+        if isinstance(settings, dict):
+            for old, new in RENAMED_SETTINGS.items():
+                if old in settings:
+                    settings.setdefault(new, settings.pop(old))
+            if "center_text" in settings:
+                centred = settings.pop("center_text")
+                settings.setdefault("align", "center" if centred else "left")
     # limit=None means "everything"; a limit of 0 must return nothing, not
     # everything (entries[-0:] is the whole list).
     if limit is None:

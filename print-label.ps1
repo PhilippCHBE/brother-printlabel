@@ -19,6 +19,8 @@ param(
     [switch]$Status,               # Query printer/cassette status without printing
     [ValidateSet(4, 6, 9, 12)]
     [int]$TapeWidth    = 0,        # Tape width in mm (needed for third-party cassettes)
+    [ValidateSet("left", "center", "right")]
+    [string]$Align     = "left",   # Align the lines of a multi-line text
     [switch]$ThirdPartyTape,       # Print despite "media not loaded" (clone tape without ID resistor)
     [switch]$Gui,                  # Launch the graphical interface and exit
     [switch]$Version               # Show script and printlabel versions and exit
@@ -100,6 +102,7 @@ if (-not $Pair -and -not $MyInput -and -not $Status -and -not $Feed -and -not $Q
     Write-Host "  .\print-label.ps1 [text] -Barcode 'AB-1234'               # add a Code 128 barcode before the text"
     Write-Host "  .\print-label.ps1 [text] -Font arial.ttf                  # choose font (friendly names OK)"
     Write-Host "  .\print-label.ps1 [text] -FontScale 80                    # larger text (default: 50)"
+    Write-Host "  .\print-label.ps1 [text] -Align center                    # align the lines: left, center, right"
     Write-Host "  .\print-label.ps1 [text] -Preview                         # preview only, no print"
     Write-Host "  .\print-label.ps1 [text] -PreviewFonts                    # compare all fonts"
     Write-Host "  .\print-label.ps1 -Status                                 # query cassette/printer status"
@@ -271,6 +274,7 @@ if ($Preview -or $PreviewFonts) {
     }
     $previewArgs.AddRange([string[]]@('--font-scale', "$FontScale"))
     if ($TapeWidth -gt 0) { $previewArgs.AddRange([string[]]@('--tape-width', "$TapeWidth")) }
+    if ($Align -ne "left") { $previewArgs.AddRange([string[]]@('--align', $Align)) }
     if ($repeatArg -gt 1) { $previewArgs.AddRange([string[]]@('--repeat', "$repeatArg")) }
     if ($QR)              { $previewArgs.AddRange([string[]]@('--qr', $QR)) }
     if ($Barcode)         { $previewArgs.AddRange([string[]]@('--barcode', $Barcode)) }
@@ -454,6 +458,7 @@ if ($Barcode)         { $printArgs.AddRange([string[]]@('--barcode', $Barcode)) 
 # loaded" and no width; the declared width is then the only usable information.
 if ($TapeWidth -gt 0)  { $printArgs.AddRange([string[]]@('--tape-width', "$TapeWidth")) }
 if ($ThirdPartyTape)   { $printArgs.Add('--ignore-media-error') }
+if ($Align -ne "left") { $printArgs.AddRange([string[]]@('--align', $Align)) }
 if ($MyInput)         { $printArgs.Add($MyInput) }
 
 $result       = Invoke-PrintLabelPy $printArgs

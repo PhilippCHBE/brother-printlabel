@@ -28,7 +28,10 @@ jobs:
         run: python -m pytest tests/ -v
       - name: Check the shell wrappers parse (Linux)
         if: runner.os == 'Linux'
-        run: bash -n print-label.sh print-label-gui.sh setup.sh
+        run: bash -n print-label.sh print-label-gui.sh setup.sh uninstall.sh
+      - name: Install with setup.sh and uninstall again (Linux)
+        if: runner.os == 'Linux'
+        run: bash tests/setup_sh_roundtrip.sh
       # -Pair re-launches print-label.ps1 under Windows PowerShell 5.1.
       - name: Check print-label.ps1 parses under Windows PowerShell 5.1
         if: runner.os == 'Windows'

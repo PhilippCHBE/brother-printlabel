@@ -78,11 +78,11 @@ def test_render_is_deterministic(tmp_path):
 
 
 @needs_arial
-def test_fixed_width_pads_label(tmp_path):
+def test_fixed_length_pads_label(tmp_path):
     out = tmp_path / "label.png"
     result = run_printlabel(
         ["--preview", "--save", str(out), "--font", ARIAL,
-         "--fixed-width", "50", "Hi"]
+         "--fixed-length", "50", "Hi"]
     )
     assert result.returncode == 0, result.stderr
     with Image.open(out) as img:
@@ -91,21 +91,45 @@ def test_fixed_width_pads_label(tmp_path):
 
 
 @needs_arial
-@pytest.mark.parametrize("flags, centered", [([], False), (["--center-text"], True)])
-def test_fixed_width_places_the_text(tmp_path, flags, centered):
+@pytest.mark.parametrize("flags, placed", [([], "left"), (["--align", "center"], "center"),
+                                           (["--align", "right"], "right")])
+def test_fixed_length_places_the_text(tmp_path, flags, placed):
     out = tmp_path / "label.png"
     result = run_printlabel(
         ["--preview", "--save", str(out), "--font", ARIAL,
-         "--fixed-width", "50", *flags, "Hi"]
+         "--fixed-length", "50", *flags, "Hi"]
     )
     assert result.returncode == 0, result.stderr
     with Image.open(out) as img:
         left, _, right, _ = img.convert("L").point(lambda p: 255 if p < 128 else 0).getbbox()
         margin_left, margin_right = left, img.width - right
-    if centered:
+    if placed == "center":
         assert abs(margin_left - margin_right) <= 2
+    elif placed == "right":
+        assert margin_right < margin_left / 4
     else:
         assert margin_left < margin_right / 4
+
+
+@needs_arial
+@pytest.mark.parametrize("align", ["left", "center", "right"])
+def test_align_places_the_shorter_line(tmp_path, align):
+    out = tmp_path / "label.png"
+    result = run_printlabel(["--preview", "--save", str(out), "--font", ARIAL,
+                             "--align", align, r"WWWWWWWWWW\ni"])
+    assert result.returncode == 0, result.stderr
+    with Image.open(out) as img:
+        ink = img.convert("L").point(lambda p: 255 if p < 128 else 0)
+        left, top, right, bottom = ink.getbbox()
+        # The lower half holds only the short second line.
+        low_left, _, low_right, _ = ink.crop((0, (top + bottom) // 2 + 4, img.width, bottom)).getbbox()
+    gap_left, gap_right = low_left - left, right - low_right
+    if align == "left":
+        assert gap_left <= 3 < gap_right
+    elif align == "right":
+        assert gap_right <= 3 < gap_left
+    else:
+        assert abs(gap_left - gap_right) <= 4
 
 
 @needs_arial
@@ -346,13 +370,19 @@ def test_gui_helpers_allow_image_only_and_delete_one_duplicate(tmp_path):
     assert remaining[0] is first
 
 
-def test_center_text_is_applied_from_config(tmp_path):
+@pytest.mark.parametrize("setting, argv, expected", [
+    ({"align": "right"}, [], "right"),
+    ({"center_text": True}, [], "center"),      # the setting before 2.0.0
+    ({"align": "right"}, ["--align", "left"], "left"),
+    ({}, [], "left"),
+])
+def test_align_is_applied_from_config(tmp_path, setting, argv, expected):
     config = tmp_path / "config.json"
-    config.write_text(json.dumps({"center_text": True}), encoding="utf-8")
+    config.write_text(json.dumps(setting), encoding="utf-8")
     _parser, args = options.parse_args([
-        "--preview", "--config", str(config), r"wide\nnarrow",
+        "--preview", "--config", str(config), *argv, r"wide\nnarrow",
     ])
-    assert args.center_text is True
+    assert args.align == expected
 
 
 def test_font_scale_zero_is_rejected():
@@ -364,11 +394,11 @@ def test_font_scale_zero_is_rejected():
 
 
 @needs_arial
-def test_text_size_smaller_than_the_margins_is_rejected(tmp_path):
+def test_text_length_smaller_than_the_margins_is_rejected(tmp_path):
     """Regression: this divided by zero (or a negative) inside the stretch."""
     result = run_printlabel(
         ["--preview", "--save", str(tmp_path / "x.png"), "--font", ARIAL,
-         "--text-size", "2", "--h-padding", "40", "Squeeze"])
+         "--text-length", "2", "--h-padding", "40", "Squeeze"])
     assert result.returncode != 0
     assert "leaves no room for text" in result.stderr
 
@@ -584,3 +614,14 @@ def test_written_config_reproduces_the_builtin_geometry(tmp_path):
     finally:
         profiles.reset_models()
     assert after == before
+
+
+def test_history_written_before_the_renaming_is_still_read(tmp_path, monkeypatch):
+    from printlabel import history
+    path = tmp_path / "history.jsonl"
+    path.write_text('{"timestamp": "2026-01-01 10:00:00", "settings": '
+                    '{"fixed_width": 50, "text_size": 40, "nocomp": true, "center_text": true}}\n', encoding="utf-8")
+    monkeypatch.setenv("PRINTLABEL_HISTORY", str(path))
+    (entry,) = history.load_history()
+    assert entry["settings"] == {"fixed_length": 50, "text_length": 40, "no_compression": True,
+                                 "align": "center"}

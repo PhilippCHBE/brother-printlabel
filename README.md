@@ -1,5 +1,7 @@
 # Printing to Brother P-Touch label printers from a computer
 
+**English** | [Deutsch](README.de.md)
+
 [![tests](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml/badge.svg)](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml)
 
 A Python-based label printing utility for Brother P-touch printers. It started with the PT-P300BT Bluetooth printer and now also supports network printing to the PT-P950NW. The program creates custom labels with text, images, and advanced formatting options, automatically optimizing content to fit within the connected printer's specifications.
@@ -8,19 +10,48 @@ Any TrueType or OpenType font can be used. Unless you fix the size yourself, the
 
 ## Introduction
 
-Brother designed the [P-touch Cube PT-P300BT](https://support.brother.com/g/b/producttop.aspx?c=gb&lang=en&prod=p300bteuk) to be used from a phone or tablet, with its P-touch Design&Print 2 app for [Android](https://play.google.com/store/apps/details?id=com.brother.ptouch.designandprint2) and [iOS](https://apps.apple.com/it/app/brother-p-touch-design-print/id1105307806).
+Brother designed the [P-touch Cube PT-P300BT](https://support.brother.com/g/b/producttop.aspx?c=gb&lang=en&prod=p300bteuk) to be used from a phone or tablet, with its P-touch Design&Print 2 app for [Android](https://play.google.com/store/apps/details?id=com.brother.ptouch.designandprint2) and [iOS](https://apps.apple.com/it/app/brother-p-touch-design-print/id1105307806). Brother offers no program for a computer: its [list of supported systems](https://support.brother.com/g/b/oslist.aspx?c=gb&lang=en&prod=p300bteuk) for this printer names only iOS and Android (checked in December 2026).
 
-This repository provides a command-line tool in pure Python to print from a computer. The same project can now target both:
+This repository fills that gap with a window (GUI) and a command-line tool, both in pure Python, for Windows and Linux. The same project can now target both:
 
 - **PT-P300BT** over Bluetooth/serial COM or RFCOMM ports
 - **PT-P950NW** over the network via raw TCP printing on port `9100`
+
+## Quick start
+
+Install the program (see [Installation](#installation); on Windows the installer needs no Python) and pair the
+printer once ([Windows](#pairing-over-bluetooth-on-windows), [Linux](#pairing-over-bluetooth-on-linux)). Then print
+either way; both give the same label.
+
+### With the window
+
+1. Start *P-touch Label Printer* from the Start menu or the applications menu, or run `printlabel-gui`.
+2. Press *Check printer*. The status strip shows the printer, the tape in it and the battery.
+3. Type the label text. The preview on top shows the label as it will print, on the tape that is loaded.
+4. Optionally add a QR code, a barcode or a picture, and choose font and size under *Style*.
+5. Press *Print*.
+
+*Save PNG…* stores the label as a picture without printing, and *History…* brings back earlier labels. More in
+[Graphical interface](#graphical-interface-printlabel-gui).
+
+### From the console
+
+```
+printlabel --font arial.ttf "Hello world"                # the printer is found automatically
+printlabel --font arial.ttf --preview "Hello world"      # show the label without printing
+printlabel --font arial.ttf --qr https://example.org "Scan me"
+printlabel --status                                      # printer, tape and battery
+```
+
+A font set in the [configuration file](#configuration-file) makes `--font` unnecessary. All options are listed under
+[Command Line Arguments](#command-line-arguments).
 
 ## Features
 
 ### Text
 - **Any font**: give a font file (`.ttf`, `.otf`) or a family name such as `Calibri Bold`
 - **Size found for you**: the text is made as large as the tape allows; `--font-scale` shrinks or enlarges it from there, `--fixed-font-size` switches the search off
-- **Several lines**: `\n` in the text starts a new line; `--line-spacing` sets the distance and `--center-text` centres each line
+- **Several lines**: `\n` in the text starts a new line; `--line-spacing` sets the distance and `--align` puts the lines left, centred or right
 - **Unicode and emoji**: UTF-8 text as typed, `\uXXXX` escapes with `-u`, and emoji drawn with the bundled Noto Emoji font
 - **Appearance**: text colour, an outline (`--stroke-width`, `--stroke-fill`), and `**bold**` for parts of a line
 
@@ -30,7 +61,7 @@ This repository provides a command-line tool in pure Python to print from a comp
 - **Fitted automatically**: the white border around the content is cut away and the rest is scaled to the printable height without distortion; `-R`, `-X` and `-Y` adjust size and position by hand
 
 ### Label size and finish
-- **Exact lengths**: `--text-size MM` stretches or squeezes the text to a length, `--fixed-width MM` pads the whole label to one
+- **Exact lengths**: `--text-length MM` stretches or squeezes the text to a length, `--fixed-length MM` pads the whole label to one
 - **Margins**: `--h-padding` for the space left and right of the text, `--end-margin` for extra space at the end, `--v-shift` to move the text up or down
 - **Cutting**: `-a` asks for a cut after the label, or a printed cut mark on printers without a cutter such as the PT-P300BT
 - **Strips of labels**: `-F` leaves the finished label in the printer instead of feeding it out, so the next one follows with less tape lost in between
@@ -87,8 +118,9 @@ No separate project is required for the PT-P950NW. This repository now uses a sh
 
 Type a backslash followed by `n` wherever a new line should start; a real line break in the argument works as well. All
 lines share one font size, chosen so that the whole block fits the tape. `--line-spacing` is the distance from one line
-to the next as a multiple of the line height (1.2 unless you change it), and `--center-text` centres every line on its
-own instead of aligning them left.
+to the next as a multiple of the line height (1.2 unless you change it), and `--align center` or `--align right`
+centres the lines or lines them up on the right instead of the left. With `--fixed-length`, the same option places
+the label within that length.
 
 ```bash
 printlabel -sl COM3 arial.ttf "Line 1\nLine 2\nLine 3"
@@ -118,8 +150,8 @@ usage: printlabel [-h] [--version] [--host HOST] [--comport PORT] [--port N] [--
                   [--print] [--preview] [--preview-fonts] [--copies N] [--history [N]]
                   [--reprint N] [--no-history] [-u] [-i FILE] [-M FILE] [--qr TEXT]
                   [--barcode TEXT] [-R FACTOR] [-X DOTS] [-Y DOTS] [--fill-color COLOR]
-                  [--stroke-fill COLOR] [--stroke-width N] [--text-size MM] [--font-scale PERCENT]
-                  [--fixed-font-size SIZE] [--fixed-width MM] [-H] [--h-padding DOTS]
+                  [--stroke-fill COLOR] [--stroke-width N] [--text-length MM] [--font-scale PERCENT]
+                  [--fixed-font-size SIZE] [--fixed-length MM] [--align {left,center,right}] [--h-padding DOTS]
                   [--v-shift DOTS] [-p FACTOR] [--emoji-font FILE] [--repeat N] [--white-level N]
                   [--threshold N] [-l] [-s] [-c] [-S FILE] [-n] [-F] [-a] [-m DOTS] [-r] [-C]
                   [TEXT ...]
@@ -200,12 +232,14 @@ layout and appearance:
   --fill-color COLOR    text colour (default: black)
   --stroke-fill COLOR   colour of the text outline
   --stroke-width N      width of the text outline (default: 0)
-  --text-size MM        stretch the text horizontally to this length
+  --text-length MM      stretch the text horizontally to this length
   --font-scale PERCENT  scale the automatically chosen font size by this percentage
   --fixed-font-size SIZE
                         use this font size instead of fitting the text to the tape
-  --fixed-width MM      pad a shorter label with blank tape to exactly this length
-  -H, --center-text     centre the text horizontally, also within --fixed-width
+  --fixed-length MM     pad a shorter label with blank tape to exactly this length
+  --align {left,center,right}
+                        align the lines of the text with each other, and the label within
+                        --fixed-length (default: left)
   --h-padding DOTS      blank space to the left and right of the text (default: 5)
   --v-shift DOTS        move the text up (negative) or down (positive) (default: 0)
   -p, --line-spacing FACTOR
@@ -231,7 +265,7 @@ output and print job:
   -m, --end-margin DOTS
                         margin at the end of the label (default: 0)
   -r, --raw             send the -i image as it is, without any processing
-  -C, --nocomp          send the raster data uncompressed
+  -C, --no-compression  send the raster data uncompressed
 
 Examples:
   printlabel "Hello world"              one line, printer found automatically
@@ -275,14 +309,14 @@ Defaults are read from `./printlabel.config.json` if the current directory has o
   "tcp_port": 9100,
   "no_feed": true,                // chain labels instead of ejecting
   "ignore_media_error": false,    // third-party cassettes, see above
-  "center_text": false,
+  "align": "left",                // left | center | right
   "emoji_font": "NotoEmoji-Regular.ttf",
   "theme": "light",               // GUI: light | dark
   "printers": { }                 // see below
 }
 ```
 
-The GUI additionally stores `copies`, `repeat`, `fixed_width` and `device_expanded` here.
+The GUI additionally stores `copies`, `repeat`, `fixed_length` and `device_expanded` here.
 
 A `host` in the config sends every job over the network instead of Bluetooth. If the address is wrong, printing stops with
 `getaddrinfo failed`; set `"host": null` to print over Bluetooth again. Because `~/.printlabel.json` only applies where the
@@ -317,6 +351,30 @@ The `printers` section is the list of models the tool knows. `--write-config` wr
 - Definitions are validated on load: a printable height taller than the head, a `total_pins` that is not a positive multiple of 8, a fractional dot count, a negative pitch or an unknown `connection` are rejected naming the printer and the field. Loading is all-or-nothing — one bad entry leaves the previous set of printers in place. The GUI reports the same problem in its log, keeps working on the built-ins, and leaves the file untouched for you to repair.
 
 Only **PT-P300BT** (Bluetooth/serial) and **PT-P950NW** (network) have been tested against real hardware; anything you add here is at your own measurements.
+
+### Other Brother models
+
+Nobody has tried the models below with this program. The estimates come from how the printers are built, not from a
+test, so expect to adjust things:
+
+| Chance | Models | Why |
+|---|---|---|
+| Good | PT-P710BT (Cube Plus), PT-P910BT (Cube Pro) | Same family as the PT-P300BT, also Bluetooth serial. Their wider tapes need a printer definition of their own. |
+| Likely | PT-P750W, PT-E550W, PT-P900W | Same family as the PT-P950NW, over the network on port 9100. |
+| Not without new code | PT-P700, PT-H500, PT-E500, PT-D600 | USB only; the program has no USB connection. |
+| No | QL series | Paper labels with another protocol. |
+
+To try one:
+
+1. Run `printlabel --status --json` with the printer on (add `--host IP` for a network printer). If it answers,
+   `model_code` in the output is the byte this model reports.
+2. Add the printer to the `printers` section of your config file as described above, with that `model_code` and the
+   print-head values from Brother's raster command reference for the model.
+   On Linux the PT-P710BT is reported to answer on RFCOMM channel 2 instead of 1: `sudo rfcomm bind 0 <MAC> 2`.
+3. Look at the result with `--preview` first, then print one short label.
+
+Please report what happened, also when nothing printed, as a
+[printer report](https://github.com/PhilippCHBE/brother-printlabel/issues/new?template=printer-report.yml).
 
 ### Printer model
 
@@ -396,13 +454,13 @@ With a printer connected, `-n` combined with `-s`, `-c` or `-S` ends the run onc
 
 Each `-M FILE` puts a picture in front of the text, in the order given. The picture is trimmed to its content (pixels at
 least as light as `--white-level` count as background) and scaled to the printable height with its proportions kept. `-R`
-multiplies that size. `-X` moves the picture right by a number of dots, and `-Y` sets its distance from the top edge
-in dots instead of centring it. A label saved with `-S` can be
+multiplies that size. `-X` moves the picture right by a number of dots, and `-Y` moves it down by a number
+of dots from the top of the printable area, where it sits otherwise. A label saved with `-S` can be
 fed back in with `-M`; pass `""` as the text to reprint it without adding anything.
 
 ### Length and spacing
 
-- `--text-size MM` stretches or compresses the text horizontally to the given length. The length counts the text with
+- `--text-length MM` stretches or compresses the text horizontally to the given length. The length counts the text with
   its padding and `--end-margin`, but not the pictures in front of it, which keep their proportions.
 - `--font-scale` is a percentage of the size found automatically. Values above 100 are allowed, even though the text may
   then be cut off at the tape edges.
@@ -431,7 +489,7 @@ printlabel -sl -M resources/sample-icon.pdf COM7 "Gabriola.ttf" "Hello!"
 The text squeezed or stretched to 7 cm after the icon, with 10 dots of blank tape at the end:
 
 ```bash
-printlabel -sl -M resources/sample-icon.png --text-size 70 --end-margin 10 COM7 "micross.ttf" "lorem ipsum dolor sit amet"
+printlabel -sl -M resources/sample-icon.png --text-length 70 --end-margin 10 COM7 "micross.ttf" "lorem ipsum dolor sit amet"
 ```
 
 Characters given as Unicode escapes (`-u`), here a circled number and an accented letter:
@@ -463,7 +521,8 @@ administrator rights, and installs for the current user into `%LOCALAPPDATA%\Pro
 - **In a terminal**, `printlabel` and `printlabel-gui` work if you left *Make the printlabel command available in
   terminals* ticked; open a new terminal after installing. Without it, call the program by its path, in PowerShell:
   `& "$env:LOCALAPPDATA\Programs\brother-printlabel\printlabel.exe" --version`
-- **Uninstall** under *Settings → Apps*. Your settings in `~/.printlabel.json` and the print history stay.
+- **Uninstall** under *Settings → Apps*. It asks you to close the window first if it is still open. Your settings
+  in `~/.printlabel.json` and the print history stay.
 
 The installer and the programs in it are not code-signed, so Windows SmartScreen may warn before the first start:
 choose *More info*, then *Run anyway*. The PowerShell and shell wrappers aren't part of it; for those, take the
@@ -490,9 +549,14 @@ for the GUI.
 
 **Linux / WSL**: run `./setup.sh`. It installs to `~/.local/share/pt-p300bt` with a private virtualenv (no root needed) and
 puts `print-label` and `print-label-gui` into `~/.local/bin`. On Linux it also adds the GUI to the applications menu as
-*P-touch Label Printer* (`~/.local/share/applications/printlabel.desktop`, or under `$XDG_DATA_HOME` if that is set). To
-uninstall, delete that file, the two commands and the install folder. Your settings and print history stay in
-`~/.printlabel.json` and `~/.printlabel_history.jsonl`.
+*P-touch Label Printer* (`~/.local/share/applications/printlabel.desktop`, or under `$XDG_DATA_HOME` if that is set).
+
+**Uninstalling.** On Linux, run `~/.local/share/pt-p300bt/uninstall.sh`, or `./setup.sh --uninstall` from the download
+(add the folder if you installed to another one). It removes the virtual environment, the scripts, the two commands
+and the menu entry, and nothing it did not install: other files in the install folder stay, and so does a command of
+the same name that belongs to another install. On Windows, delete the folder `%USERPROFILE%\PT-P300BT` and the desktop
+shortcut *PT-P300BT Label Printer*. Either way your settings and print history stay in `~/.printlabel.json` and
+`~/.printlabel_history.jsonl`.
 
 ```bash
 ./setup.sh
@@ -629,6 +693,7 @@ It covers the Bluetooth/serial workflow only: it exposes the switches listed bel
 | `-Preview` | Renders and opens a PNG preview without connecting to the printer |
 | `-PreviewFonts` | Shows all built-in fonts side-by-side for comparison |
 | `-Status` | Displays tape width (highlighted in green), tape type, and printer errors |
+| `-Align left\|center\|right` | Aligns the lines of a multi-line text with each other (default: left) |
 | `-TapeWidth <mm>` / `-ThirdPartyTape` | Declares the width of a cassette the printer cannot identify and prints anyway (4/6/9/12 mm) |
 
 ### Emoji support
@@ -642,6 +707,14 @@ one.
 ```
 
 ## Graphical interface: printlabel-gui
+
+| Light | Dark |
+|---|---|
+| ![The window in the light theme](docs/images/window-en-light.png) | ![The window in the dark theme](docs/images/window-en-dark.png) |
+
+The window is in English. *More → Language* switches it to German at once, and the choice is remembered (`"language"`
+in the config file; the environment variable `PRINTLABEL_LANG=en` or `de` overrides it). Messages of the `printlabel`
+command in the log stay in English.
 
 A simple Tkinter GUI (no extra dependencies — Tkinter ships with Python; on Debian/Ubuntu install `python3-tk`). Launch it any of these ways:
 
@@ -666,8 +739,8 @@ From top to bottom the window shows the printer status, the live preview, the la
 - *History…* opens the print history; double-clicking an entry loads its text and settings back into the form
 - **Menu bar**: *File* (print, save, insert image, history, quit), *Printer* (check, feed, rescan ports, cancel), *View* (light/dark theme, clear log), *Help* (text formatting, shortcuts)
 - **Dark mode** via *View → Dark theme*, remembered between sessions; light mode keeps the platform's native look
-- **Label extras**: *Center text*, *Fixed width (mm)*, and an *Image* field that merges a picture before the text — plus `Ctrl+B` to wrap the selected text in `**bold**`. An image, a QR code or a barcode alone is enough to print; the text box may stay empty
-- **History** with a filter box, Delete (confirmed), and Enter to load; loading an entry restores its text along with the third-party, centre, fixed-width and image settings
+- **Label extras**: three buttons to align the text left, centred or right, *Fixed length (mm)*, and an *Image* field that merges a picture before the text — plus `Ctrl+B` to wrap the selected text in `**bold**`. An image, a QR code or a barcode alone is enough to print; the text box may stay empty
+- **History** with a filter box, Delete (confirmed), and Enter to load; loading an entry restores its text along with the third-party, alignment, fixed-length and image settings
 - The preview renders in a background thread, so typing never blocks the window
 - Keyboard: `Ctrl+P` (or `Ctrl+Enter`) print, `Ctrl+S` save, `Ctrl+R` check printer, `Ctrl+B` bold, `Ctrl+H` history, `Esc` cancel
 - Font, scale, model, tape width, port, host, TCP port, copies, repeat, feed and the third-party flag are restored from the shared config file at startup and saved on close

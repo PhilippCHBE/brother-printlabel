@@ -10,7 +10,7 @@ behaviour while it had no license; see `THIRD_PARTY_NOTICES.md`.
 
 Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI, also after the rewrite (2026-12-21, 6 mm tape: multi-line text, bold markup, waiting for the label to finish). The PT-P950NW was not available: its network path is unchanged and checked against a simulated printer.
 
-The Windows installer was built by the release workflow, which installs it, runs the installed command and uninstalls it again, and it was installed by hand on Windows 11 (2026-12-24).
+The Windows installer was built by the release workflow, which installs it, runs the installed command and uninstalls it again, and it was installed by hand on Windows 11 (2026-12-24) and uninstalled again under *Settings → Apps* (2026-12-27, the build of 2026-12-24): folder, Start menu entry, desktop icon and `PATH` entry were gone, settings and history kept.
 
 ### License
 - **EUPL-1.2** (`LICENSE`). `THIRD_PARTY_NOTICES.md` records the origin and terms of the protocol code (CC0 and
@@ -25,6 +25,14 @@ The Windows installer was built by the release workflow, which installs it, runs
 - **Windows installer** (`printlabel-setup-<version>.exe` on the releases page): installs the window and the
   `printlabel` command for the current user, without Python and without administrator rights, with a Start menu
   entry, an optional `PATH` entry and an uninstaller. `printlabel-app.spec` and `installer/printlabel.iss` build it.
+- **German as a second language of the window:** *More → Language* switches between English, the default, and
+  German at once. `README.de.md` is a German translation of the README.
+- **Text alignment:** `--align left`, `center` or `right` aligns the lines of a text with each other and places the
+  label within `--fixed-length`; the window has three buttons for it. It replaces `-H`/`--center-text` and the
+  config key `center_text`, which existing config and history files may still contain.
+- **Uninstaller for Linux:** `setup.sh` puts an `uninstall.sh` into the install folder, and `./setup.sh --uninstall`
+  does the same from the download. It removes the virtual environment, the scripts, the two commands and the menu
+  entry, and leaves alone what it did not install, the settings and the print history.
 
 ### Changed
 - **New window layout.** The preview is on top at a fixed height, so the form no longer moves while typing. *Print*
@@ -35,6 +43,9 @@ The Windows installer was built by the release workflow, which installs it, runs
 - The large modules are split by responsibility: `cli`, `options`, `config`, `history`, `discovery`, `fonts`, `richtext` and `render`; the printer code is under `printer/` and the GUI under `gui/`.
 - `setup.cmd` and `setup.sh` install into a virtual environment and remove the modules of older versions from the install folder. The wrappers find that environment by themselves, and still run from a checkout.
 - `setup.sh` adds the GUI to the applications menu on Linux (`~/.local/share/applications/printlabel.desktop`), as `setup.cmd` creates a desktop shortcut on Windows.
+- **Three options have clearer names:** `--fixed-width` is now `--fixed-length`, `--text-size` is `--text-length`
+  and `--nocomp` is `--no-compression` (`-C` stays). The old names are gone. The config key `fixed_width` is now
+  `fixed_length`; the window and the history still read the old names from existing files.
 - Python 3.10 or newer is required.
 - `printlabel --help` groups the options by topic and has new help texts; the options themselves are unchanged.
 - While the image data is sent, a plain ASCII progress bar replaces the old digit display.
@@ -48,6 +59,10 @@ The Windows installer was built by the release workflow, which installs it, runs
 - The README explains the new installation, waiting for a label to finish, and the tested hardware.
 - The README explains why a `host` in a config file can make printing fail with `getaddrinfo failed` in some folders.
 - The structure diagram matches the real imports. `docs/releasing.md` lists the release steps.
+- The README starts with a quick start for the window and for the console, shows the window in both themes, and
+  says that Brother offers no program for a computer for the PT-P300BT.
+- The README lists other Brother models that may work, untested, and how to try one. Results can be sent with the
+  new *Printer report* issue form.
 
 ### Removed
 - `requirements.txt` and `requirements-dev.txt`: dependencies are in `pyproject.toml`, with the extras `qr`, `pdf`, `all` and `dev`.

@@ -4,6 +4,7 @@ from tkinter import messagebox, ttk
 
 from .. import history as label_history
 from ..printer import profiles
+from .i18n import tr
 from .theme import THEMES
 
 
@@ -28,20 +29,21 @@ class HistoryMixin:
     def show_history(self):
         entries = label_history.load_history()
         if not entries:
-            self.log(f"History is empty ({label_history.history_path()}).")
+            self.log(tr("History is empty ({path}).",
+                        path=label_history.history_path()))
             return
         all_entries = list(reversed(entries))
         shown = list(all_entries)
 
         win = tk.Toplevel(self)
-        win.title(f"Print history ({len(entries)} labels)")
+        win.title(tr("Print history ({n} labels)", n=len(entries)))
         win.transient(self)
         palette = THEMES.get(self.theme_var.get(), THEMES["light"])
         win.configure(background=palette["bg"])
 
         search_row = ttk.Frame(win)
         search_row.pack(fill="x", padx=6, pady=(6, 0))
-        ttk.Label(search_row, text="Filter:").pack(side="left")
+        ttk.Label(search_row, text=tr("Filter:")).pack(side="left")
         search_var = tk.StringVar()
         search_entry = ttk.Entry(search_row, textvariable=search_var)
         search_entry.pack(side="left", fill="x", expand=True, padx=6)
@@ -65,7 +67,8 @@ class HistoryMixin:
                     continue
                 shown.append(entry)
                 listbox.insert("end", line)
-            count_var.set(f"{len(shown)} of {len(all_entries)}")
+            count_var.set(tr("{shown} of {total}", shown=len(shown),
+                             total=len(all_entries)))
 
         search_var.trace_add("write", refill)
         refill()
@@ -94,15 +97,16 @@ class HistoryMixin:
             self.copies_var.set(settings.get("copies") or 1)
             self.feed_var.set(not settings.get("no_feed", True))
             self.thirdparty_var.set(bool(settings.get("ignore_media_error")))
-            self.center_var.set(bool(settings.get("center_text")))
-            self.fixed_width_var.set(str(settings.get("fixed_width") or ""))
+            align = settings.get("align")
+            self.align_var.set(align if align in ("left", "center", "right") else "left")
+            self.fixed_length_var.set(str(settings.get("fixed_length") or ""))
             merge = settings.get("merge")
             if isinstance(merge, list):
                 merge = merge[0] if merge else ""
             self.merge_var.set(merge or settings.get("image") or "")
             win.destroy()
             self.schedule_preview()
-            self.log("Loaded label from history.")
+            self.log(tr("Loaded label from history."))
 
         def delete_selected():
             selection = listbox.curselection()
@@ -111,8 +115,8 @@ class HistoryMixin:
             entry = shown[selection[0]]
             label = label_history.describe_history_entry(entry)
             if not messagebox.askyesno(
-                    "Delete history entry",
-                    f"Remove this entry from the history?\n\n{label}",
+                    tr("Delete history entry"),
+                    tr("Remove this entry from the history?") + f"\n\n{label}",
                     parent=win):
                 return
             remaining = remove_history_entry(entries, entry)
@@ -120,15 +124,15 @@ class HistoryMixin:
             label_history.write_history(remaining)
             all_entries[:] = list(reversed(remaining))
             refill()
-            self.log("Removed one entry from the history.")
+            self.log(tr("Removed one entry from the history."))
 
         listbox.bind("<Double-Button-1>", load_selected)
         win.bind("<Escape>", lambda _e: win.destroy())
         win.bind("<Return>", load_selected)
         row = ttk.Frame(win)
         row.pack(pady=(0, 6))
-        ttk.Button(row, text="Load", command=load_selected).pack(side="left", padx=4)
-        ttk.Button(row, text="Delete", command=delete_selected).pack(side="left", padx=4)
-        ttk.Button(row, text="Close", command=win.destroy).pack(side="left", padx=4)
+        ttk.Button(row, text=tr("Load"), command=load_selected).pack(side="left", padx=4)
+        ttk.Button(row, text=tr("Delete"), command=delete_selected).pack(side="left", padx=4)
+        ttk.Button(row, text=tr("Close"), command=win.destroy).pack(side="left", padx=4)
         search_entry.focus_set()
         win.grab_set()  # modal: the form behind it must not change underneath

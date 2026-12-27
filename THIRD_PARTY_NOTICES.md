@@ -30,7 +30,7 @@ contain. The rewrite was done by people who had seen the earlier code, so it is 
 `docs/provenance.md` describes how the code was checked for remains of that project and what was found.
 
 Some features go back to ideas from that project and its contributors, credited here without any of their code:
-the original `printlabel` program and most of its options (Ircama), `--fixed-width` and `--fixed-font-size`
+the original `printlabel` program and most of its options (Ircama), `--fixed-length` and `--fixed-font-size`
 (redstreet), PDF input (thewrz), and waiting for a label to finish printing (Bartosz Fenski).
 
 ## Noto Emoji

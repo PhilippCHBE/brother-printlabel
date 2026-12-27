@@ -75,6 +75,14 @@ jobs:
           if (-not (Test-Path $link)) { throw "no Start menu entry" }
           $path = [Environment]::GetEnvironmentVariable("Path", "User")
           if (";$path;" -notlike "*;$target;*") { throw "the folder is not on PATH: $path" }
+          # The running window holds the mutex that makes setup and uninstall ask to close it.
+          $window = Start-Process "$target\printlabel-gui.exe" -PassThru
+          Start-Sleep -Seconds 8
+          $mutex = $null
+          $held = [System.Threading.Mutex]::TryOpenExisting("brother-printlabel-gui", [ref]$mutex)
+          Stop-Process -Id $window.Id -Force
+          Start-Sleep -Seconds 2
+          if (-not $held) { throw "the running window does not hold the installer's mutex" }
           $uninstaller = Get-ChildItem "$target\unins*.exe" | Select-Object -First 1
           Start-Process $uninstaller.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
           Start-Sleep -Seconds 5

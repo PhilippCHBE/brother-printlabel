@@ -172,11 +172,12 @@ def measure_lines(lines, font, bold_font, emoji_font, spacing):
 
 
 def draw_lines(draw, lines, pos, font, bold_font, emoji_font, spacing, fill,
-               center_width=None, stroke_width=0, stroke_fill=None):
+               align="left", block=None, center_width=None, stroke_width=0, stroke_fill=None):
     """Draw lines top to bottom from pos; blank lines only advance.
 
-    With center_width, each line is centred within that many pixels instead
-    of starting at pos's x.
+    align "center" centres each line within center_width pixels; "right" ends
+    each line at the right edge of block, the (x, width) of the widest line.
+    Anything else starts every line at pos's x.
     """
     if not lines:
         return
@@ -185,8 +186,10 @@ def draw_lines(draw, lines, pos, font, bold_font, emoji_font, spacing, fill,
     for line in lines:
         if line.strip():
             line_x = x
-            if center_width is not None:
+            if align == "center" and center_width is not None:
                 line_x = (center_width - get_mixed_width(line, font, bold_font, emoji_font)) // 2
+            elif align == "right" and block is not None:
+                line_x = block[0] + block[1] - get_mixed_width(line, font, bold_font, emoji_font)
             draw_mixed_text(draw, (line_x, y), line, font, bold_font, emoji_font, fill,
                             anchor="lt", stroke_width=stroke_width, stroke_fill=stroke_fill)
         y += pitch

@@ -101,7 +101,7 @@ def write_default_config(path):
         "tcp_port": 9100,
         "ignore_media_error": False,
         "emoji_font": "NotoEmoji-Regular.ttf",
-        "center_text": False,
+        "align": "left",
         "theme": "light",
         "printers": printers,
     }
@@ -130,8 +130,12 @@ def apply_config_defaults(args, config):
         args.model = config["model"]
     if not getattr(args, "ignore_media_error", False) and config.get("ignore_media_error"):
         args.ignore_media_error = True
-    if not getattr(args, "center_text", False) and config.get("center_text"):
-        args.center_text = True
+    if getattr(args, "align", None) is None:
+        if config.get("align") in ("left", "center", "right"):
+            args.align = config["align"]
+        elif config.get("center_text"):
+            # The setting before 2.0.0, which could only centre.
+            args.align = "center"
     if args.font_scale is None and config.get("font_scale") is not None:
         args.font_scale = float(config["font_scale"])
     if args.emoji_font is None and config.get("emoji_font"):

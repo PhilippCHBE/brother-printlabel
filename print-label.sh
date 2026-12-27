@@ -95,7 +95,7 @@ while [ $# -gt 0 ]; do
         # printlabel options that take a value
         --qr|--barcode|--host|--model|--tape-width|--config|--emoji-font|--save|-S|--merge|-M|\
         --image|-i|--resize|-R|--x-merge|-X|--y-merge|-Y|--end-margin|-m|\
-        --reprint|--fixed-width|--fixed-font-size|--text-size|--line-spacing|\
+        --reprint|--align|--fixed-length|--fixed-font-size|--text-length|--line-spacing|\
         --fill-color|--stroke-fill|--stroke-width|--white-level|--threshold|\
         --h-padding|--v-shift|--write-config)
                             need_value "$@"; passthrough+=("$1" "$2"); shift 2 ;;

@@ -313,7 +313,8 @@ def render_text(p, args, geometry, text, font_paths):
     try:
         if lines is not None:
             draw_lines(draw, lines, origin, font, bold_font, emoji_font, args.line_spacing,
-                       args.fill, center_width=image.width if args.center_text else None,
+                       args.fill, align=args.align, block=(args.h_padding, text_width),
+                       center_width=image.width,
                        stroke_width=args.stroke_width, stroke_fill=args.stroke_fill)
         else:
             draw_mixed_text(draw, origin, text, font, bold_font, emoji_font, args.fill,
@@ -322,16 +323,16 @@ def render_text(p, args, geometry, text, font_paths):
     except Exception as e:
         p.error(f"Cannot draw the text with these settings: {e}")
 
-    if args.text_size:
+    if args.text_length:
         image = stretch_text(p, args, geometry, image, text_width)
     return image, size
 
 
 def stretch_text(p, args, geometry, image, text_width):
-    """--text-size: scale the text horizontally to the given length in mm."""
-    available = dots(args.text_size, geometry) - args.h_padding - args.end_margin
+    """--text-length: scale the text horizontally to the given length in mm."""
+    available = dots(args.text_length, geometry) - args.h_padding - args.end_margin
     if available < 1:
-        p.error(f"--text-size {args.text_size} mm minus the padding ({args.h_padding} dots) "
+        p.error(f"--text-length {args.text_length} mm minus the padding ({args.h_padding} dots) "
                 f"and end margin ({args.end_margin} dots) leaves no room for text.")
     factor = text_width / available
     stretched = image.transform(
@@ -361,13 +362,13 @@ def prepend_merge_sources(image, sources, args, geometry):
     return image
 
 
-def pad_to_fixed_width(image, args, geometry):
-    """--fixed-width: widen a shorter label with white, centred with --center-text."""
-    width = dots(args.fixed_width, geometry)
+def pad_to_fixed_length(image, args, geometry):
+    """--fixed-length: widen a shorter label with white, placed by --align."""
+    width = dots(args.fixed_length, geometry)
     if image.width >= width:
         return image
     padded = Image.new("RGB", (width, image.height), "white")
-    x = (width - image.width) // 2 if args.center_text else 0
+    x = {"center": (width - image.width) // 2, "right": width - image.width}.get(args.align, 0)
     padded.paste(image, (x, 0))
     return padded
 
@@ -428,8 +429,8 @@ def render_text_label(p, args, geometry):
     if args.repeat > 1:
         image = tile_repeats(image, args.repeat, geometry.image_height)
     image = prepend_merge_sources(image, collect_merge_sources(p, args, geometry), args, geometry)
-    if args.fixed_width:
-        image = pad_to_fixed_width(image, args, geometry)
+    if args.fixed_length:
+        image = pad_to_fixed_length(image, args, geometry)
     if args.lines:
         draw_guides(image, geometry)
     return image

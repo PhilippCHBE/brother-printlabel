@@ -71,11 +71,11 @@
         "without_config": "auto-detect NotoEmoji-Regular.ttf beside the program or in the current directory",
         "description": "Monochrome font used for emoji glyphs. This repository ships the named font."
       },
-      "center_text": {
-        "type": "boolean",
-        "default_in_example": false,
-        "without_config": false,
-        "description": "Horizontally centres each line in the generated label."
+      "align": {
+        "type": "left, center or right",
+        "default_in_example": "left",
+        "without_config": "left",
+        "description": "Aligns the lines of the text with each other, and the label within a fixed length."
       },
       "theme": {
         "type": "light or dark",
@@ -95,7 +95,7 @@
         "without_config": 1,
         "description": "GUI-persisted setting. Tiles content this many times on one label; unlike copies, it remains one physical label."
       },
-      "fixed_width": {
+      "fixed_length": {
         "type": "positive whole millimetres or null",
         "default_in_example": null,
         "without_config": null,
@@ -155,11 +155,11 @@
   "tcp_port": 9100,
   "ignore_media_error": false,
   "emoji_font": "NotoEmoji-Regular.ttf",
-  "center_text": false,
+  "align": "left",
   "theme": "light",
   "copies": 1,
   "repeat": 1,
-  "fixed_width": null,
+  "fixed_length": null,
   "device_expanded": false,
   "printers": {
     "_note": "Add printers here. tape_widths maps tape width in mm to the printable height in dots. Redefining a built-in name (e.g. pt-p300bt) overrides only the fields you list \u2014 handy for calibrating feed_dot_mm against your own unit. Each model_code and label must be unique; omit model_code for a second profile of the same printer.",

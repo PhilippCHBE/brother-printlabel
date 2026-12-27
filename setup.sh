@@ -7,17 +7,22 @@
 #   - on Linux, adds the GUI to the applications menu
 #     (~/.local/share/applications/printlabel.desktop)
 #
-# To uninstall, delete the install directory, the two commands and the
-# menu entry.
+# To uninstall, run uninstall.sh in the install directory, or
+# "./setup.sh --uninstall" from here. Settings and print history stay.
 #
 # Usage:
 #   ./setup.sh                     # install to the default locations
 #   ./setup.sh /opt/pt-p300bt      # custom install directory
 #   PT_BIN_DIR=~/bin ./setup.sh    # custom launcher directory
+#   ./setup.sh --uninstall [DIR]   # remove the install again
 
 set -euo pipefail
 
 src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if [ "${1:-}" = "--uninstall" ]; then
+    shift
+    exec bash "$src/uninstall.sh" "$@"
+fi
 install_dir=${1:-"$HOME/.local/share/pt-p300bt"}
 bin_dir=${PT_BIN_DIR:-"$HOME/.local/bin"}
 
@@ -43,9 +48,15 @@ for old in printlabel.py printlabel_gui.py labelmaker.py labelmaker_encode.py pt
            requirements.txt NotoEmoji-Regular.ttf; do
     rm -f "$install_dir/$old"
 done
-cp "$src"/print-label.sh "$src"/print-label-gui.sh "$install_dir/"
+cp "$src"/print-label.sh "$src"/print-label-gui.sh "$src"/uninstall.sh "$install_dir/"
 cp "$src"/README.md "$src"/CHANGELOG.md "$install_dir/" 2>/dev/null || true
-chmod +x "$install_dir"/print-label.sh "$install_dir"/print-label-gui.sh
+chmod +x "$install_dir"/print-label.sh "$install_dir"/print-label-gui.sh "$install_dir"/uninstall.sh
+# uninstall.sh reads from this file where the commands and the menu entry are.
+desktop=
+if [ "$(uname -s)" = "Linux" ]; then
+    desktop="${XDG_DATA_HOME:-$HOME/.local/share}/applications/printlabel.desktop"
+fi
+printf 'bin_dir=%s\ndesktop=%s\n' "$bin_dir" "$desktop" > "$install_dir/install-manifest"
 
 venv="$install_dir/venv"
 if [ ! -d "$venv" ]; then
@@ -62,7 +73,8 @@ echo "=> Installing the program..."
 "$venv_py" -m pip install --quiet --upgrade pip
 # Versions before 2.0.0 were installed under the name brother-labelprinter-cli.
 "$venv_py" -m pip uninstall --quiet --yes brother-labelprinter-cli >/dev/null 2>&1 || true
-"$venv_py" -m pip install --quiet "$src[all]"
+# From inside the folder: Git Bash does not translate a path that ends in "[all]".
+(cd -- "$src" && "$venv_py" -m pip install --quiet ".[all]")
 
 echo "=> Creating launchers in $bin_dir"
 for name in print-label print-label-gui; do
@@ -76,14 +88,14 @@ done
 # Linux desktops list programs from .desktop files; without one the GUI can
 # only be started from a terminal.
 if [ "$(uname -s)" = "Linux" ]; then
-    apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    apps_dir=$(dirname -- "$desktop")
     echo "=> Creating the menu entry in $apps_dir"
     mkdir -p "$apps_dir"
     # Exec is quoted for paths with spaces. Inside the quotes the desktop entry
     # format wants \ before " ` $ and \, then every \ doubled, and % as %%.
     exec_path=$(printf '%s' "$bin_dir/print-label-gui" \
         | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')
-    cat > "$apps_dir/printlabel.desktop" <<EOF
+    cat > "$desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=P-touch Label Printer
@@ -113,3 +125,4 @@ esac
 
 echo
 echo "Done. Try:  print-label --version   |   print-label \"Hello\" --preview   |   print-label-gui"
+echo "To uninstall:  $install_dir/uninstall.sh"
