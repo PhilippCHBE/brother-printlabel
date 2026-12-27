@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import ImageFont
 
+BUNDLED_EMOJI_FONT = Path(__file__).resolve().parent / "data" / "NotoEmoji-Regular.ttf"
+
 FONT_ALIASES = {
     "arial.ttf": ["Arial", "Arimo", "Liberation Sans", "DejaVu Sans", "Noto Sans"],
 }
@@ -206,6 +208,20 @@ def resolve_bold_font_path(fontname):
                     and resolved != regular):
                 return resolved
     return None
+
+
+def resolve_emoji_font_path(fontname):
+    """Locate the emoji font, falling back to the one installed with the program.
+
+    Config files name it without a path, and history entries hold the path it
+    had when they were printed, which may no longer exist.
+    """
+    expanded = Path(os.path.expanduser(fontname))
+    if expanded.is_file():
+        return str(expanded)
+    if expanded.name == BUNDLED_EMOJI_FONT.name and BUNDLED_EMOJI_FONT.is_file():
+        return str(BUNDLED_EMOJI_FONT)
+    return resolve_font_path(fontname)
 
 
 @lru_cache(maxsize=128)

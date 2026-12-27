@@ -7,7 +7,7 @@ from pathlib import Path
 from . import __version__
 from .config import apply_config_defaults, load_config, write_default_config
 from .discovery import looks_like_serial_port
-from .fonts import looks_like_font
+from .fonts import BUNDLED_EMOJI_FONT, looks_like_font
 from .printer.profiles import (
     model_choice_names,
     model_code_from_name,
@@ -418,7 +418,7 @@ def parse_args(argv=None):
         args.emoji_font = None
     elif args.emoji_font is None:
         for candidate in (
-            Path(__file__).resolve().parent / "data" / "NotoEmoji-Regular.ttf",
+            BUNDLED_EMOJI_FONT,
             Path.cwd() / "NotoEmoji-Regular.ttf",
         ):
             if candidate.is_file():

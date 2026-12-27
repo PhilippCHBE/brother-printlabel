@@ -6,7 +6,7 @@ from typing import NamedTuple
 from PIL import Image, ImageDraw, ImageOps
 
 from . import code128
-from .fonts import load_font, load_optional_font, resolve_font_path
+from .fonts import load_font, load_optional_font, resolve_emoji_font_path, resolve_font_path
 from .richtext import (
     decode_escapes,
     draw_lines,
@@ -75,7 +75,7 @@ def resolve_label_fonts(p, args):
     resolved_emoji_font = None
     if args.emoji_font:
         try:
-            resolved_emoji_font = resolve_font_path(args.emoji_font)
+            resolved_emoji_font = resolve_emoji_font_path(args.emoji_font)
         except Exception:
             resolved_emoji_font = None
 
