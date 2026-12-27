@@ -102,6 +102,56 @@ def test_a_low_screen_shrinks_the_log_and_the_preview(window, monkeypatch):
         window.apply_theme("light")
 
 
+def test_a_shrunken_log_shows_its_newest_line(window, monkeypatch):
+    window.log("\n".join(f"line {n}" for n in range(1, 13)))
+    window.show_log()
+    window.update()
+    try:
+        monkeypatch.setattr(window, "_screen_limit",
+                            lambda full=window.winfo_reqheight(): full - 40)
+        window.log_visible.set(False)
+        window.toggle_log()
+        window.update()
+        window.log_visible.set(True)
+        window.toggle_log()
+        window.update()
+        assert int(window.log_box.cget("height")) < layout.LOG_LINES
+        assert window.log_box.dlineinfo("end-2l")  # None when out of sight
+        window.show_log_start()
+        monkeypatch.undo()
+        window.update_minsize()
+        window.update()
+        assert window.log_box.dlineinfo("1.0")
+    finally:
+        monkeypatch.undo()
+        window.log_visible.set(False)
+        window.toggle_log()
+
+
+def test_moving_the_window_up_starts_from_the_place_of_its_frame(window, monkeypatch):
+    # On X11 winfo_x() and winfo_y() give the inside, geometry() the frame.
+    window.update()
+    moves = []
+
+    def geometry(new=None):
+        if new is None:
+            return "800x700+60+40"
+        moves.append(new)
+
+    monkeypatch.setattr(window, "geometry", geometry)
+    monkeypatch.setattr(window, "winfo_viewable", lambda: True)
+    monkeypatch.setattr(window, "winfo_x", lambda: 65)
+    monkeypatch.setattr(window, "winfo_y", lambda: 103)
+    monkeypatch.setattr(window, "winfo_height", lambda: 700)
+    monkeypatch.setattr(window, "winfo_reqheight", lambda: 700)
+    monkeypatch.setattr(window, "_screen_limit", lambda: 750)
+    window._keep_on_screen()
+    assert moves == []  # it fits, although the inside starts at 103
+    monkeypatch.setattr(window, "_screen_limit", lambda: 730)
+    window._keep_on_screen()
+    assert moves == ["+60+30"]
+
+
 def test_the_pairing_help_follows_the_state_of_the_printer(window, monkeypatch):
     state = ["unpaired", None]
     monkeypatch.setattr(app.discovery, "windows_pairing_state", lambda: tuple(state))

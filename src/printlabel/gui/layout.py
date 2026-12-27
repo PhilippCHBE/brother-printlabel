@@ -1,4 +1,5 @@
 """Building the window: widgets, menu, theme and shortcuts."""
+import re
 import sys
 import tkinter as tk
 from tkinter import font as tkfont
@@ -259,6 +260,9 @@ class LayoutMixin:
         # ── Log: folded away until asked for or until something goes wrong ─
         self.log_box = scrolledtext.ScrolledText(outer, height=LOG_LINES, state="disabled",
                                                  wrap="word")
+        self._log_follows = True
+        self._log_height = 0
+        self.log_box.bind("<Configure>", self._on_log_resize)
         self.log_box.tag_configure("error", foreground="#c62828")
         self.log_box.tag_configure("warn", foreground="#ef6c00")
         self.log_box.tag_configure("step", foreground="#666666")
@@ -506,7 +510,6 @@ class LayoutMixin:
         new_panel = max(PREVIEW_PANEL_MIN_HEIGHT, PREVIEW_PANEL_HEIGHT - max(0, excess))
         if new_lines != log_lines:
             self.log_box.configure(height=new_lines)
-            self.log_box.see("end")
         if new_panel != panel:
             self.preview_panel.configure(height=new_panel)
             self._preview_max_height = new_panel - PREVIEW_PANEL_MARGIN
@@ -518,7 +521,12 @@ class LayoutMixin:
         if not self.winfo_viewable():
             return
         self.update_idletasks()
-        x, y = self.winfo_x(), self.winfo_y()
+        # Not winfo_x() and winfo_y(): on X11 they give the place of the inside,
+        # while geometry() takes that of the frame, so the window would wander.
+        place = re.search(r"\+(-?\d+)\+(-?\d+)$", self.geometry())
+        if not place:
+            return
+        x, y = int(place[1]), int(place[2])
         if not (0 <= x < self.winfo_screenwidth() and 0 < y < self.winfo_screenheight()):
             return  # on another monitor, whose size Tk does not know
         height = max(self.winfo_height(), self.winfo_reqheight())
@@ -526,12 +534,28 @@ class LayoutMixin:
         if overlap > 0:
             self.geometry(f"+{x}+{max(0, y - overlap)}")
 
+    def show_log_end(self):
+        """Show the newest lines, also after the log gets its final height."""
+        self._log_follows = True
+        self.log_box.see("end")
+
+    def show_log_start(self):
+        self._log_follows = False
+        self.log_box.yview_moveto(0)
+
+    def _on_log_resize(self, event):
+        # The new height arrives after the call that asked for it.
+        if event.height != self._log_height:
+            self._log_height = event.height
+            if self._log_follows:
+                self.log_box.see("end")
+
     def toggle_log(self):
         """Show or fold the log, following the Log switch."""
         if self.log_visible.get():
             self.log_box.pack(side="bottom", fill="x", pady=(6, 0),
                               after=self.status_bar)
-            self.log_box.see("end")
+            self.show_log_end()
         else:
             self.log_box.pack_forget()
         self.update_minsize()

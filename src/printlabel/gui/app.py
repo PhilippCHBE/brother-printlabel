@@ -173,7 +173,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, PairingMixin, tk.Tk):
             if hint:
                 self.log(hint, tag="warn")
                 # The steps are longer than the log panel: show their start.
-                self.log_box.yview_moveto(0)
+                self.show_log_start()
         self.update_pairing_hint(announce=True)
         self.schedule_preview()
         self._poll_results()
@@ -254,7 +254,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, PairingMixin, tk.Tk):
         self.log_box.configure(state="normal")
         for line, tags in log_lines:
             self.log_box.insert("end", line + "\n", tags)
-        self.log_box.see("end")
+        self.show_log_end()
         self.log_box.configure(state="disabled")
         if log_visible:
             self.log_visible.set(True)
@@ -299,7 +299,7 @@ class LabelApp(LayoutMixin, JobsMixin, HistoryMixin, PairingMixin, tk.Tk):
             problem = problem or tag in ("error", "warn")
             if line.strip() and tag != "step":
                 last = line.strip()
-        self.log_box.see("end")
+        self.show_log_end()
         self.log_box.configure(state="disabled")
         if last:
             # The status line under the buttons repeats the newest message.
