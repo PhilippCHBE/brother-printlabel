@@ -4,6 +4,13 @@
 
 [![tests](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml/badge.svg)](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml)
 
+Text eingeben, das Etikett sehen, wie es gedruckt wird, und drucken: mit einem Fenster oder auf der Konsole, unter Windows
+und Linux.
+
+| Hell | Dunkel |
+|---|---|
+| ![Das Fenster im hellen Design](docs/images/window-de-light.png) | ![Das Fenster im dunklen Design](docs/images/window-de-dark.png) |
+
 Ein Python-Programm zum Drucken von Etiketten auf Brother-P-touch-Druckern. Angefangen hat es mit dem Bluetooth-Drucker PT-P300BT; inzwischen druckt es auch über das Netzwerk auf den PT-P950NW. Das Programm erstellt eigene Etiketten mit Text, Bildern und vielen Gestaltungsmöglichkeiten und passt den Inhalt automatisch an die Eigenschaften des angeschlossenen Druckers an.
 
 Jede TrueType- oder OpenType-Schrift lässt sich verwenden. Wenn du die Grösse nicht selbst festlegst, sucht das Programm die grösste Schrift, mit der der Text noch in die druckbare Höhe des Bandes passt. Bei einer einzelnen Zeile wird die Höhe am tatsächlich gedruckten Text gemessen. Eine Zeile ohne Unterlängen (zum Beispiel nur Grossbuchstaben) wird deshalb grösser als eine mit «g» oder «y». Vor dem Druck meldet das Programm, wie viel Band das Etikett braucht und wie lange der Druck ungefähr dauert. Bilder, PDF-Seiten, QR-Codes und Strichcodes lassen sich vor den Text setzen.
@@ -734,11 +741,9 @@ Windows-Taste + . fügst du eines ein.
 
 ## Grafische Oberfläche: printlabel-gui
 
-| Hell | Dunkel |
-|---|---|
-| ![Das Fenster im hellen Design](docs/images/window-de-light.png) | ![Das Fenster im dunklen Design](docs/images/window-de-dark.png) |
+Die Bildschirmfotos stehen [oben auf dieser Seite](#vom-computer-aus-auf-brother-p-touch-etikettendruckern-drucken).
 
-Das Fenster ist auf Englisch. *More → Language* stellt es sofort auf Deutsch um, wie in den Bildern, und die Wahl bleibt
+Das Fenster ist auf Englisch. *More → Language* stellt es sofort auf Deutsch um, wie in den Bildern oben, und die Wahl bleibt
 gespeichert (`"language"` in der Konfigurationsdatei; die Umgebungsvariable `PRINTLABEL_LANG=en` oder `de` hat Vorrang).
 Meldungen des Befehls `printlabel` im Protokoll bleiben englisch. Die Namen der Bedienelemente stehen in diesem Dokument
 auf Englisch, so wie das Fenster sie ohne Umstellung zeigt.

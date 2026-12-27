@@ -4,6 +4,12 @@
 
 [![tests](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml/badge.svg)](https://github.com/PhilippCHBE/brother-printlabel/actions/workflows/tests.yml)
 
+Type a text, see the label as it will print, and print it: from a window or from the console, on Windows and Linux.
+
+| Light | Dark |
+|---|---|
+| ![The window in the light theme](https://raw.githubusercontent.com/PhilippCHBE/brother-printlabel/main/docs/images/window-en-light.png) | ![The window in the dark theme](https://raw.githubusercontent.com/PhilippCHBE/brother-printlabel/main/docs/images/window-en-dark.png) |
+
 A Python-based label printing utility for Brother P-touch printers. It started with the PT-P300BT Bluetooth printer and now also supports network printing to the PT-P950NW. The program creates custom labels with text, images, and advanced formatting options, automatically optimizing content to fit within the connected printer's specifications.
 
 Any TrueType or OpenType font can be used. Unless you fix the size yourself, the program searches for the largest size at which the text still fits the printable height of the tape. For a single line the height is measured on the text you actually print, so a line without descenders (all capitals, for example) comes out larger than one containing "g" or "y". Before printing, it reports how much tape the label takes and roughly how long printing will last. Pictures, PDF pages, QR codes and barcodes can be placed in front of the text.
@@ -724,9 +730,7 @@ one.
 
 ## Graphical interface: printlabel-gui
 
-| Light | Dark |
-|---|---|
-| ![The window in the light theme](https://raw.githubusercontent.com/PhilippCHBE/brother-printlabel/main/docs/images/window-en-light.png) | ![The window in the dark theme](https://raw.githubusercontent.com/PhilippCHBE/brother-printlabel/main/docs/images/window-en-dark.png) |
+The screenshots are [at the top of this page](#printing-to-brother-p-touch-label-printers-from-a-computer).
 
 The window is in English. *More → Language* switches it to German at once, and the choice is remembered (`"language"`
 in the config file; the environment variable `PRINTLABEL_LANG=en` or `de` overrides it). Messages of the `printlabel`
