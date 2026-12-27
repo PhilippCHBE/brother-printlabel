@@ -796,19 +796,19 @@ Das Fenster hilft dabei: Solange kein Drucker gekoppelt ist, meldet es das und z
 *Pair printer…* (auch im Menü *Printer*). Er führt die Schritte auf, öffnet die Bluetooth-Einstellungen von Windows und
 meldet den seriellen Port, sobald Windows ihn angelegt hat.
 
-Windows erreicht den Drucker über einen ausgehenden seriellen Bluetooth-Port. So richtest du einen von Hand ein:
+Ohne das Fenster:
 
-1. Schalte den Drucker ein und öffne *Settings > Bluetooth & devices*.
-2. Geh zur Geräteliste (*View more devices*), öffne *More Bluetooth settings* und wechsle zur Registerkarte *COM Ports*.
-3. Klick auf *Add...*, wähle *Outgoing* und dann *Browse...*. Es kann einige Sekunden dauern, bis der Drucker aufgeführt ist; er
-   erscheint als `PT-P300BT`, gefolgt von Ziffern.
-4. Wähle ihn aus, behalte den Dienst *Serial* bei und notiere den COM-Port, den Windows zuweist, bevor du beide Dialoge mit
-   *OK* schliesst.
-5. Schliess die Kopplung ab, falls Windows danach fragt.
+1. Schalte den Drucker ein und halte seine Bluetooth-Taste, bis die Bluetooth-LED blinkt.
+2. Öffne *Settings > Bluetooth & devices*, wähle *Add device* und dann *Bluetooth*.
+3. Wähle den Drucker aus. Er erscheint als `PT-P300BT`, gefolgt von Ziffern.
+4. Warte, bis Windows den seriellen Port angelegt hat, und prüfe mit `printlabel --status`.
 
-`printlabel --pair` gibt eine kurze Anleitung zum Koppeln aus, und `.\print-label.ps1 -Pair` öffnet zusätzlich die Bluetooth-Einstellungen.
-Sobald der Port besteht, findet `printlabel` ihn selbst über die Bluetooth-Adresse des Druckers; du musst ihn also nicht
-angeben.
+`printlabel --pair` gibt diese Schritte aus, und `.\print-label.ps1 -Pair` öffnet zusätzlich die Bluetooth-Einstellungen.
+`printlabel` findet den Port selbst über die Bluetooth-Adresse des Druckers; du musst ihn also nicht angeben.
+
+Ist der Drucker gekoppelt, aber es erscheint kein Port, legst du ihn von Hand an: Öffne *More Bluetooth settings*, wechsle zur
+Registerkarte *COM Ports*, klick auf *Add...*, wähle *Outgoing* und dann *Browse...*, wähle den Drucker aus, behalte den
+Dienst *Serial* bei und schliess beide Dialoge mit *OK*.
 
 ### Windows zeigt den Drucker als getrennt an
 

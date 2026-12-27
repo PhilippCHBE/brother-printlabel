@@ -785,17 +785,19 @@ The window helps with this: while no printer is paired it says so and shows *Pai
 (also in the *Printer* menu). The button lists the steps, opens the Windows Bluetooth settings, and reports the serial
 port as soon as Windows has created it.
 
-Windows reaches the printer through an outgoing Bluetooth serial port. To set one up by hand:
+Without the window:
 
-1. Switch the printer on and open *Settings > Bluetooth & devices*.
-2. Go to the device list (*View more devices*), open *More Bluetooth settings* and switch to the *COM Ports* tab.
-3. Click *Add...*, choose *Outgoing*, then *Browse...*. It can take a few seconds until the printer is listed; it shows up
-   as `PT-P300BT` followed by digits.
-4. Pick it, keep the *Serial* service, and note the COM port Windows assigns before closing both dialogs with *OK*.
-5. Complete the pairing if Windows asks for it.
+1. Switch the printer on and hold its Bluetooth button until the Bluetooth LED blinks.
+2. Open *Settings > Bluetooth & devices*, choose *Add device*, then *Bluetooth*.
+3. Pick the printer. It is listed as `PT-P300BT` followed by digits.
+4. Wait until Windows has created the serial port, then check with `printlabel --status`.
 
-`printlabel --pair` prints short pairing instructions, and
-`.\print-label.ps1 -Pair` opens the Bluetooth settings as well. Once the port exists, `printlabel` finds it on its own by the printer's Bluetooth address, so naming it is optional.
+`printlabel --pair` prints these steps, and `.\print-label.ps1 -Pair` opens the Bluetooth settings as well. `printlabel`
+finds the port on its own by the printer's Bluetooth address, so naming it is optional.
+
+If the printer is paired but no port appears, add one by hand: open *More Bluetooth settings*, switch to the *COM Ports*
+tab, click *Add...*, choose *Outgoing*, then *Browse...*, pick the printer, keep the *Serial* service and close both dialogs
+with *OK*.
 
 ### Windows shows the printer as disconnected
 

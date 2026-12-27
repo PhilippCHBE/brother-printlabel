@@ -10,7 +10,7 @@ behaviour while it had no license; see `THIRD_PARTY_NOTICES.md`.
 
 Tested on a PT-P300BT with the command line, including `--no-feed`, and the GUI, also after the rewrite (2026-12-21, 6 mm tape: multi-line text, bold markup, waiting for the label to finish). The PT-P950NW was not available: its network path is unchanged and checked against a simulated printer.
 
-The Windows installer was built by the release workflow, which installs it, runs the installed command, checks that the running window blocks an uninstall and uninstalls it again. On Windows 11 it was installed by hand, a two-line label with the new alignment was printed from the installed window on a PT-P300BT, and it was uninstalled while the window was open: the uninstaller asked to close the window and then removed the folder, the Start menu entry, the desktop icon and the `PATH` entry, keeping settings and history (2026-12-27).
+The Windows installer was built by the release workflow, which installs it, runs the installed command, checks that the running window blocks an uninstall and uninstalls it again. On Windows 11 it was installed by hand, a two-line label with the new alignment was printed from the installed window on a PT-P300BT, and it was uninstalled while the window was open: the uninstaller asked to close the window and then removed the folder, the Start menu entry, the desktop icon and the `PATH` entry, keeping settings and history (2026-12-27). Pairing with the help in the window was tried with a real PT-P300BT: Windows created the serial port and the window reported it.
 
 ### License
 - **EUPL-1.2** (`LICENSE`). `THIRD_PARTY_NOTICES.md` records the origin and terms of the protocol code (CC0 and

@@ -295,7 +295,7 @@ def print_pairing_help():
     if system == "windows":
         print("3. Open Windows Settings > Bluetooth & devices > Add device.")
         print("4. Select the PT-P300BT device and wait until Windows creates a COM port.")
-        print("5. Run: printlabel --list-printers")
+        print("5. Run: printlabel --status")
     elif system == "linux":
         steps, bind_step = linux_setup_steps()
         for number, step in enumerate(steps, 1):
